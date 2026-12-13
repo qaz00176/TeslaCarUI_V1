@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -235,9 +236,9 @@ class MainActivity : AppCompatActivity(), LocationListener {
         val activeMap = getActiveMapPreset()
         val activeMusic = getActiveMusicPreset()
         binding.btnActiveMap.text = "${activeMap.label} ▼"
-        binding.tvNavSubtitle.text = "目前選擇：${activeMap.label}（點擊啟動導航，長按切換）"
+        binding.tvNavSubtitle.text = "目前選擇：${activeMap.label}（點擊右上角啟動，長按切換 Google／導航王／高德）"
         binding.btnActiveMusic.text = "${activeMusic.label} ▼"
-        binding.tvMediaStatus.text = "目前選擇：${activeMusic.label}（點擊啟動，長按切換）"
+        binding.tvMediaStatus.text = activeMusic.label
     }
 
     private fun updateTurnSignalButtons() {
@@ -289,6 +290,54 @@ class MainActivity : AppCompatActivity(), LocationListener {
         popupWindow.showAsDropDown(anchor, 0, 10)
     }
 
+    private fun showStepControlPopup(
+        anchor: View,
+        isBrightness: Boolean
+    ) {
+        val popupView = LayoutInflater.from(this).inflate(R.layout.popup_slider_control, null)
+        val btnMinus = popupView.findViewById<TextView>(R.id.btnPopupMinus)
+        val tvValue = popupView.findViewById<TextView>(R.id.tvPopupValue)
+        val btnPlus = popupView.findViewById<TextView>(R.id.btnPopupPlus)
+
+        fun refreshLabel() {
+            tvValue.text = if (isBrightness) "☀ $brightnessPct%" else "🔊 $volumePct%"
+        }
+        refreshLabel()
+
+        btnMinus.setOnClickListener {
+            if (isBrightness) adjustBrightness(-10) else adjustVolumePct(-5)
+            refreshLabel()
+        }
+        btnPlus.setOnClickListener {
+            if (isBrightness) adjustBrightness(10) else adjustVolumePct(5)
+            refreshLabel()
+        }
+        tvValue.setOnClickListener {
+            if (isBrightness) requestWriteSettingsIfNeeded()
+        }
+
+        popupView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val popupW = popupView.measuredWidth
+        val popupH = popupView.measuredHeight
+
+        val popupWindow = PopupWindow(
+            popupView,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            true
+        ).apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            isOutsideTouchable = true
+            elevation = 18f
+        }
+
+        val loc = IntArray(2)
+        anchor.getLocationOnScreen(loc)
+        val xOffset = (loc[0] + anchor.width / 2 - popupW / 2).coerceAtLeast(12)
+        val yOffset = (loc[1] - popupH - 12).coerceAtLeast(12)
+        popupWindow.showAtLocation(anchor, Gravity.NO_GRAVITY, xOffset, yOffset)
+    }
+
     private fun setupButtons() {
         binding.tvGearIndicator.setOnClickListener {
             val nextParked = !binding.cx5VehicleView.isParked
@@ -324,8 +373,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         }
 
         binding.btnActiveMap.setOnClickListener {
-            val active = getActiveMapPreset()
-            launchPresetSmart(active)
+            launchPresetSmart(getActiveMapPreset())
         }
         binding.btnActiveMap.setOnLongClickListener { view ->
             showSwitcherPopup(view, mapPresets, getActiveMapPreset().id) { chosen ->
@@ -337,8 +385,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         }
 
         binding.btnActiveMusic.setOnClickListener {
-            val active = getActiveMusicPreset()
-            launchPresetSmart(active)
+            launchPresetSmart(getActiveMusicPreset())
         }
         binding.btnActiveMusic.setOnLongClickListener { view ->
             showSwitcherPopup(view, musicPresets, getActiveMusicPreset().id) { chosen ->
@@ -352,13 +399,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
         binding.btnMediaPrev.setOnClickListener { sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
         binding.btnMediaPlayPause.setOnClickListener { sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
         binding.btnMediaNext.setOnClickListener { sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
-
-        setupCustomSlot(1, binding.slotCustom1)
-        setupCustomSlot(2, binding.slotCustom2)
-        setupCustomSlot(3, binding.slotCustom3)
-
-        binding.btnOpenApps.setOnClickListener { openAppDrawer(forSlotIndex = null) }
-        binding.btnCloseDrawer.setOnClickListener { showAppDrawer(false) }
 
         binding.btnHeadlightToggle.setOnClickListener {
             val next = !binding.cx5VehicleView.headlightsOn
@@ -378,34 +418,45 @@ class MainActivity : AppCompatActivity(), LocationListener {
             binding.btnModeToggle.text = if (isDimMode) "恢復" else "夜間"
         }
 
-        // Brightness & Volume Controls
-        binding.btnBrightDown.setOnClickListener { adjustBrightness(-10) }
-        binding.btnBrightUp.setOnClickListener { adjustBrightness(10) }
-        binding.tvBrightnessVal.setOnClickListener { requestWriteSettingsIfNeeded() }
-        binding.btnVolDown.setOnClickListener { adjustVolumePct(-5) }
-        binding.btnVolUp.setOnClickListener { adjustVolumePct(5) }
-
-        // Bottom Dock
+        // Top-Left Home & Split/Wide-Nav Toggle
         binding.dockHome.setOnClickListener {
             isSplitPageMode = false
-            binding.bottomCardsRow.visibility = View.VISIBLE
+            binding.leftPanel.visibility = View.VISIBLE
+            binding.dockHome.setBackgroundResource(R.drawable.bg_pill_blue)
             binding.dockSplitPage.setBackgroundResource(R.drawable.bg_pill_button)
             showAppDrawer(false)
         }
         binding.dockSplitPage.setOnClickListener {
             showAppDrawer(false)
             isSplitPageMode = !isSplitPageMode
-            binding.bottomCardsRow.visibility = if (isSplitPageMode) View.GONE else View.VISIBLE
+            binding.leftPanel.visibility = if (isSplitPageMode) View.GONE else View.VISIBLE
             binding.dockSplitPage.setBackgroundResource(
                 if (isSplitPageMode) R.drawable.bg_pill_blue else R.drawable.bg_pill_button
             )
+            binding.dockHome.setBackgroundResource(
+                if (isSplitPageMode) R.drawable.bg_pill_button else R.drawable.bg_pill_blue
+            )
         }
+
+        // Bottom-Left Single Icon Triggers for Brightness & Volume Popups
+        binding.btnDockBrightness.setOnClickListener { showStepControlPopup(it, isBrightness = true) }
+        binding.btnDockVolume.setOnClickListener { showStepControlPopup(it, isBrightness = false) }
+
+        // Scrollable Bottom App Dock (up to 6 customizable apps + built-ins)
+        setupCustomSlot(1, binding.slotCustom1)
+        setupCustomSlot(2, binding.slotCustom2)
+        setupCustomSlot(3, binding.slotCustom3)
+        setupCustomSlot(4, binding.slotCustom4)
+        setupCustomSlot(5, binding.slotCustom5)
+        setupCustomSlot(6, binding.slotCustom6)
+
         binding.dockNav.setOnClickListener { binding.btnActiveMap.performClick() }
         binding.dockMusic.setOnClickListener { binding.btnActiveMusic.performClick() }
         binding.dockApps.setOnClickListener {
             val isDrawerVisible = binding.appDrawerContainer.visibility == View.VISIBLE
             if (isDrawerVisible) showAppDrawer(false) else openAppDrawer(forSlotIndex = null)
         }
+        binding.btnCloseDrawer.setOnClickListener { showAppDrawer(false) }
         binding.dockSettings.setOnClickListener {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
@@ -427,7 +478,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
         val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
         volumePct = (((curVol.toFloat() / maxVol) * 100f) / 5f).roundToInt() * 5
-        updateVolumeDisplay()
     }
 
     private fun adjustBrightness(deltaPct: Int) {
@@ -437,11 +487,9 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun applyBrightness(pct: Int) {
-        binding.tvBrightnessVal.text = "☀ $pct%"
         val lp = window.attributes
         lp.screenBrightness = (pct / 100f).coerceIn(0.05f, 1.0f)
         window.attributes = lp
-        // Software screen dimming fallback so brightness changes are always visible immediately
         binding.rootContainer.alpha = (0.35f + (pct / 100f) * 0.65f).coerceIn(0.35f, 1.0f)
 
         if (Settings.System.canWrite(this)) {
@@ -455,14 +503,9 @@ class MainActivity : AppCompatActivity(), LocationListener {
         val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val targetVol = ((volumePct / 100f) * maxVol).roundToInt().coerceIn(0, maxVol)
         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, AudioManager.FLAG_SHOW_UI)
-        updateVolumeDisplay()
     }
 
-    private fun updateVolumeDisplay() {
-        binding.tvVolumeVal.text = if (volumePct == 0) "🔇 0%" else "🔊 $volumePct%"
-    }
-
-    private fun setupCustomSlot(slotIndex: Int, slotView: View) {
+    private fun setupCustomSlot(slotIndex: Int, slotView: TextView) {
         slotView.setOnClickListener {
             val pkg = prefs.getString("custom_slot_${slotIndex}_pkg", null)
             if (pkg.isNullOrEmpty()) {
@@ -478,32 +521,44 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun refreshCustomShortcuts() {
-        updateSlotUi(1, binding.imgCustom1, binding.tvCustom1)
-        updateSlotUi(2, binding.imgCustom2, binding.tvCustom2)
-        updateSlotUi(3, binding.imgCustom3, binding.tvCustom3)
+        val slots = listOf(
+            1 to binding.slotCustom1,
+            2 to binding.slotCustom2,
+            3 to binding.slotCustom3,
+            4 to binding.slotCustom4,
+            5 to binding.slotCustom5,
+            6 to binding.slotCustom6
+        )
+        slots.forEach { (idx, tv) -> updateSlotUi(idx, tv) }
     }
 
-    private fun updateSlotUi(slotIndex: Int, iconView: ImageView, labelView: TextView) {
+    private fun updateSlotUi(slotIndex: Int, labelView: TextView) {
         val pkg = prefs.getString("custom_slot_${slotIndex}_pkg", null)
         val savedLabel = prefs.getString("custom_slot_${slotIndex}_label", null)
         val app = installedApps.find { it.packageName == pkg }
         if (app != null) {
-            iconView.setImageDrawable(app.icon)
-            iconView.visibility = View.VISIBLE
+            val icon = app.icon.mutate()
+            val iconSize = (24 * resources.displayMetrics.density).roundToInt()
+            icon.setBounds(0, 0, iconSize, iconSize)
+            labelView.setCompoundDrawables(icon, null, null, null)
+            labelView.compoundDrawablePadding = (6 * resources.displayMetrics.density).roundToInt()
             labelView.text = app.label
+            labelView.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
         } else if (!savedLabel.isNullOrEmpty()) {
-            iconView.visibility = View.GONE
+            labelView.setCompoundDrawables(null, null, null, null)
             labelView.text = savedLabel
+            labelView.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
         } else {
-            iconView.visibility = View.GONE
-            labelView.text = "+ 自訂 App $slotIndex"
+            labelView.setCompoundDrawables(null, null, null, null)
+            labelView.text = "+ App $slotIndex"
+            labelView.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
         }
     }
 
     private fun openAppDrawer(forSlotIndex: Int?) {
         pendingCustomSlotIndex = forSlotIndex
         binding.tvDrawerTitle.text = if (forSlotIndex != null) {
-            "選擇要綁定到「自訂捷徑 $forSlotIndex」的 App"
+            "選擇要加入工作列第 $forSlotIndex 格的 App"
         } else {
             getString(R.string.apps_title)
         }
@@ -511,7 +566,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun showAppDrawer(show: Boolean) {
-        binding.dashboardContainer.visibility = if (show) View.GONE else View.VISIBLE
+        binding.cardNav.visibility = if (show) View.GONE else View.VISIBLE
         binding.appDrawerContainer.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) {
             pendingCustomSlotIndex = null
@@ -535,7 +590,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 return
             }
         }
-        // Fallback: search installed apps by label/package keyword
         val match = installedApps.firstOrNull { app ->
             val lbl = app.label.lowercase(Locale.getDefault())
             val pkg = app.packageName.lowercase(Locale.getDefault())
@@ -589,7 +643,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
                     .apply()
                 refreshCustomShortcuts()
                 showAppDrawer(false)
-                Toast.makeText(this, "已設定捷徑 $slot：${app.label}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已加入工作列第 $slot 格：${app.label}", Toast.LENGTH_SHORT).show()
             } else {
                 val launchIntent = packageManager.getLaunchIntentForPackage(app.packageName)
                 if (launchIntent != null) {

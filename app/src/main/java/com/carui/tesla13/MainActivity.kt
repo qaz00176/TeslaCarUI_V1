@@ -167,9 +167,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 binding.tvCanbusAc.text = "CX-5 • 空調 $it"
                 binding.tvDockAcTemp.text = "❄ $it"
             }
-            state.mrccActive?.let { binding.cx5VehicleView.mrccActive = it }
-            state.mrccSetSpeed?.let { binding.cx5VehicleView.mrccSetSpeed = it }
-            state.mrccGapLevel?.let { binding.cx5VehicleView.mrccGapLevel = it }
         }
     }
 
@@ -373,19 +370,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
             binding.cx5VehicleView.brakeLightsOn = next
             binding.btnBrakeTest.setTextColor(
                 ContextCompat.getColor(this, if (next) R.color.status_red else R.color.text_primary)
-            )
-        }
-        binding.btnMrccToggle.setOnClickListener {
-            if (binding.cx5VehicleView.isParked) {
-                binding.cx5VehicleView.isParked = false
-                binding.cx5VehicleView.speedKmh = 95f
-                binding.tvSpeedValue.text = "95"
-                binding.tvGearIndicator.text = "P  R  N  [D]"
-            }
-            val next = !binding.cx5VehicleView.mrccActive
-            binding.cx5VehicleView.mrccActive = next
-            binding.btnMrccToggle.setBackgroundResource(
-                if (next) R.drawable.bg_pill_blue else R.drawable.bg_pill_button
             )
         }
         binding.btnModeToggle.setOnClickListener {
@@ -645,13 +629,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
         binding.tvSpeedValue.text = speedKmh.toString()
         binding.tvGpsStatus.text = getString(R.string.gps_locked)
         binding.tvGpsStatus.setTextColor(ContextCompat.getColor(this, R.color.status_green))
-        binding.tvAltitudeCoords.text = String.format(
-            Locale.US,
-            "%.4f, %.4f  •  海拔 %.0f m",
-            location.latitude,
-            location.longitude,
-            location.altitude
-        )
 
         val parkedNow = speedKmh < 1
         binding.cx5VehicleView.isParked = parkedNow

@@ -163,18 +163,6 @@
                 android:textSize="15sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvAltitudeCoords"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="停車模式（車頭朝前 • 支援五門／方向燈／雙黃燈）"
-            android:textColor="@color/text_muted"
-            android:textSize="12sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvSpeedValue" />
-
         <!-- Dynamic CX-5 Canvas View -->
         <com.carui.tesla13.Cx5VehicleView
             android:id="@+id/cx5VehicleView"
@@ -184,7 +172,7 @@
             app:layout_constraintBottom_toTopOf="@id/leftQuickControls"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvAltitudeCoords" />
+            app:layout_constraintTop_toBottomOf="@id/tvSpeedValue" />
 
         <LinearLayout
             android:id="@+id/leftQuickControls"
@@ -235,20 +223,6 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="煞車燈"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/btnMrccToggle"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="5dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_pill_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="MRCC"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp" />
 

@@ -13,7 +13,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
-import kotlin.math.cos
 import kotlin.math.sin
 
 class Cx5VehicleView @JvmOverloads constructor(
@@ -38,13 +37,6 @@ class Cx5VehicleView @JvmOverloads constructor(
     var hazardOn: Boolean = false
         set(value) { field = value; invalidate() }
 
-    var mrccActive: Boolean = false
-        set(value) { field = value; invalidate() }
-    var mrccSetSpeed: Int = 100
-        set(value) { field = value; invalidate() }
-    var mrccGapLevel: Int = 3
-        set(value) { field = value.coerceIn(1, 4); invalidate() }
-
     var doorFlOpen: Boolean = false
         set(value) { field = value; invalidate() }
     var doorFrOpen: Boolean = false
@@ -56,13 +48,7 @@ class Cx5VehicleView @JvmOverloads constructor(
     var doorTrunkOpen: Boolean = false
         set(value) { field = value; invalidate() }
 
-    private var animFl = 0f
-    private var animFr = 0f
-    private var animRl = 0f
-    private var animRr = 0f
-    private var animTrunk = 0f
-
-    private var wheelAngleDeg = 0f
+    private var animDoors = 0f
     private var lanePhase = 0f
     private var bouncePhase = 0f
     private var lastFrameMs = System.currentTimeMillis()
@@ -75,34 +61,42 @@ class Cx5VehicleView @JvmOverloads constructor(
     }
 
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val lanePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val laneBluePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#3B82F6")
         strokeCap = Paint.Cap.ROUND
         style = Paint.Style.STROKE
     }
-    private val rimSpinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
+    private val laneDashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
+        style = Paint.Style.STROKE
     }
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val brakeGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val amberGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val amberCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FFAA00")
+        color = Color.parseColor("#FACC15")
         style = Paint.Style.FILL
     }
-    private val doorArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        strokeWidth = 3f
+    private val blindSpotArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#FACC15")
+        strokeWidth = 6f
+        strokeCap = Paint.Cap.ROUND
         style = Paint.Style.STROKE
     }
-    private val doorPanelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#475163")
-        style = Paint.Style.FILL
-    }
-    private val doorStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#3E6AE1")
-        strokeWidth = 2.2f
+    private val calloutLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#64748B")
+        strokeWidth = 2f
         style = Paint.Style.STROKE
+    }
+    private val calloutTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#E2E8F0")
+        textSize = 21f
+        isFakeBoldText = true
+    }
+    private val calloutSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#60A5FA")
+        textSize = 18f
     }
 
     fun setAllDoorsOpen(open: Boolean) {
@@ -129,26 +123,22 @@ class Cx5VehicleView @JvmOverloads constructor(
 
         val anySignal = turnLeftOn || turnRightOn || hazardOn
         val blinkPhaseOn = anySignal && ((now / 450L) % 2L == 0L)
-
         var needsMoreFrames = anySignal
 
         if (isParked) {
-            animFl = stepAnim(animFl, if (doorFlOpen) 1f else 0f)
-            animFr = stepAnim(animFr, if (doorFrOpen) 1f else 0f)
-            animRl = stepAnim(animRl, if (doorRlOpen) 1f else 0f)
-            animRr = stepAnim(animRr, if (doorRrOpen) 1f else 0f)
-            animTrunk = stepAnim(animTrunk, if (doorTrunkOpen) 1f else 0f)
+            val targetDoors = if (areAnyDoorsOpen()) 1f else 0f
+            val next = animDoors + (targetDoors - animDoors) * 0.18f
+            animDoors = if (kotlin.math.abs(targetDoors - next) < 0.01f) targetDoors else next
+            if (animDoors != targetDoors) needsMoreFrames = true
 
-            if (isDoorAnimating()) needsMoreFrames = true
-            drawParkedFrontFacingCx5(canvas, w, h, blinkPhaseOn)
+            drawTeslaParked3QuarterCx5(canvas, w, h, blinkPhaseOn)
         } else {
             if (speedKmh > 0.5f) {
-                wheelAngleDeg = (wheelAngleDeg + speedKmh * 16f * dt) % 360f
-                lanePhase = (lanePhase + (speedKmh * 0.014f + 0.15f) * dt) % 1f
-                bouncePhase = (bouncePhase + (speedKmh * 0.22f + 2.5f) * dt) % (Math.PI.toFloat() * 2f)
+                lanePhase = (lanePhase + (speedKmh * 0.018f + 0.25f) * dt) % 1f
+                bouncePhase = (bouncePhase + (speedKmh * 0.20f + 2.0f) * dt) % (Math.PI.toFloat() * 2f)
                 needsMoreFrames = true
             }
-            drawDriving3QuarterCx5(canvas, w, h, blinkPhaseOn)
+            drawTeslaDrivingRearCx5(canvas, w, h, blinkPhaseOn)
         }
 
         if (needsMoreFrames) {
@@ -156,23 +146,10 @@ class Cx5VehicleView @JvmOverloads constructor(
         }
     }
 
-    private fun stepAnim(current: Float, target: Float): Float {
-        val next = current + (target - current) * 0.18f
-        return if (kotlin.math.abs(target - next) < 0.01f) target else next
-    }
-
-    private fun isDoorAnimating(): Boolean {
-        return (animFl != (if (doorFlOpen) 1f else 0f)) ||
-            (animFr != (if (doorFrOpen) 1f else 0f)) ||
-            (animRl != (if (doorRlOpen) 1f else 0f)) ||
-            (animRr != (if (doorRrOpen) 1f else 0f)) ||
-            (animTrunk != (if (doorTrunkOpen) 1f else 0f))
-    }
-
-    private fun drawAmberCorner(canvas: Canvas, x: Float, y: Float, radius: Float = 26f) {
+    private fun drawAmberCorner(canvas: Canvas, x: Float, y: Float, radius: Float = 24f) {
         amberGlowPaint.shader = RadialGradient(
             x, y, radius,
-            Color.parseColor("#DDF59E0B"),
+            Color.parseColor("#DDFACC15"),
             Color.TRANSPARENT,
             Shader.TileMode.CLAMP
         )
@@ -180,341 +157,212 @@ class Cx5VehicleView @JvmOverloads constructor(
         canvas.drawCircle(x, y, radius * 0.22f, amberCorePaint)
     }
 
-    private fun drawParkedFrontFacingCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
-        val size = minOf(w, h) * 0.96f
+    /**
+     * P 檔停車狀態：參考 Tesla 3/4 左前俯視風格 + 簡潔垂直標註線
+     */
+    private fun drawTeslaParked3QuarterCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
+        val size = minOf(w, h) * 0.92f
         val left = (w - size) / 2f
-        val top = (h - size) / 2f
-        val cx = w / 2f
-        val cy = h / 2f
-        val s = size / 300f
-
-        if (headlightsOn) {
-            beamPaint.shader = LinearGradient(
-                cx, cy - 95f * s, cx, cy - 165f * s,
-                Color.parseColor("#88E2E8F0"),
-                Color.TRANSPARENT,
-                Shader.TileMode.CLAMP
-            )
-            val lBeam = Path().apply {
-                moveTo(cx - 38f * s, cy - 98f * s)
-                lineTo(cx - 72f * s, cy - 165f * s)
-                lineTo(cx - 12f * s, cy - 165f * s)
-                lineTo(cx - 22f * s, cy - 98f * s)
-                close()
-            }
-            val rBeam = Path().apply {
-                moveTo(cx + 38f * s, cy - 98f * s)
-                lineTo(cx + 72f * s, cy - 165f * s)
-                lineTo(cx + 12f * s, cy - 165f * s)
-                lineTo(cx + 22f * s, cy - 98f * s)
-                close()
-            }
-            canvas.drawPath(lBeam, beamPaint)
-            canvas.drawPath(rBeam, beamPaint)
-        }
-
-        drawParkedSideDoor(canvas, cx - 44f * s, cy - 34f * s, -1, animFl, 42f * s, s)
-        drawParkedSideDoor(canvas, cx + 44f * s, cy - 34f * s, 1, animFr, 42f * s, s)
-        drawParkedSideDoor(canvas, cx - 44f * s, cy + 16f * s, -1, animRl, 38f * s, s)
-        drawParkedSideDoor(canvas, cx + 44f * s, cy + 16f * s, 1, animRr, 38f * s, s)
-
-        if (animTrunk > 0.01f) {
-            doorArcPaint.color = Color.argb((180 * animTrunk).toInt(), 62, 106, 225)
-            val arcRect = RectF(cx - 46f * s, cy + 68f * s, cx + 46f * s, cy + 136f * s)
-            canvas.drawArc(arcRect, 0f, 180f, false, doorArcPaint)
-            canvas.drawRoundRect(
-                cx - 34f * s, cy + 100f * s,
-                cx + 34f * s, cy + (100f + 26f * animTrunk) * s,
-                8f * s, 8f * s, doorPanelPaint
-            )
-            canvas.drawRoundRect(
-                cx - 34f * s, cy + 100f * s,
-                cx + 34f * s, cy + (100f + 26f * animTrunk) * s,
-                8f * s, 8f * s, doorStrokePaint
-            )
-        }
-
-        canvas.drawBitmap(parkedBmp, null, RectF(left, top, left + size, top + size), bmpPaint)
-
-        if (brakeLightsOn) {
-            brakeGlowPaint.shader = RadialGradient(
-                cx - 32f * s, cy + 96f * s, 26f * s,
-                Color.parseColor("#CCEF4444"), Color.TRANSPARENT, Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(cx - 32f * s, cy + 96f * s, 26f * s, brakeGlowPaint)
-            brakeGlowPaint.shader = RadialGradient(
-                cx + 32f * s, cy + 96f * s, 26f * s,
-                Color.parseColor("#CCEF4444"), Color.TRANSPARENT, Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(cx + 32f * s, cy + 96f * s, 26f * s, brakeGlowPaint)
-        }
-
-        if (blinkOn && (turnLeftOn || hazardOn)) {
-            drawAmberCorner(canvas, cx - 40f * s, cy - 92f * s)
-            drawAmberCorner(canvas, cx - 40f * s, cy + 92f * s)
-        }
-        if (blinkOn && (turnRightOn || hazardOn)) {
-            drawAmberCorner(canvas, cx + 40f * s, cy - 92f * s)
-            drawAmberCorner(canvas, cx + 40f * s, cy + 92f * s)
-        }
-    }
-
-    private fun drawParkedSideDoor(
-        canvas: Canvas,
-        hx: Float,
-        hy: Float,
-        side: Int,
-        openAmt: Float,
-        doorLen: Float,
-        s: Float
-    ) {
-        if (openAmt <= 0.01f) return
-        canvas.save()
-        canvas.translate(hx, hy)
-
-        doorArcPaint.color = Color.argb((170 * openAmt).toInt(), 62, 106, 225)
-        val arcRect = RectF(-36f * s, -36f * s, 36f * s, 36f * s)
-        if (side < 0) {
-            canvas.drawArc(arcRect, 90f, 90f, false, doorArcPaint)
-        } else {
-            canvas.drawArc(arcRect, 0f, 90f, false, doorArcPaint)
-        }
-
-        canvas.rotate(side * -openAmt * 55f)
-        val l = if (side < 0) -7f * s else 0f
-        val r = if (side < 0) 0f else 7f * s
-        canvas.drawRoundRect(l, 0f, r, doorLen, 3f * s, 3f * s, doorPanelPaint)
-        canvas.drawRoundRect(l, 0f, r, doorLen, 3f * s, 3f * s, doorStrokePaint)
-        canvas.restore()
-    }
-
-    private fun drawDriving3QuarterCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
-        // 1. Clean perspective road lanes (positioned strictly around the car, never cutting through it)
-        drawPerspectiveRoad(canvas, w, h)
-
-        // 2. MRCC Lead vehicle & distance bars ahead in the lane
-        if (mrccActive) {
-            drawMrccOverlay(canvas, w, h)
-        }
-
-        // Subtle suspension bounce proportional to speed
-        val bounceY = if (speedKmh > 1f) sin(bouncePhase) * (1.2f + (speedKmh / 120f) * 1.4f) else 0f
-
-        val size = minOf(w, h) * 0.86f
-        val left = (w - size) * 0.36f
-        val top = (h - size) * 0.62f + bounceY
+        val top = (h - size) * 0.58f
         val cx = left + size / 2f
         val cy = top + size / 2f
         val s = size / 300f
 
-        // 3. Soft ground shadow beneath the car
+        // Soft floor shadow
         shadowPaint.shader = RadialGradient(
-            cx + 4f * s, cy + 48f * s, 108f * s,
-            Color.parseColor("#BB04070D"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+            cx, cy + 48f * s, 118f * s,
+            Color.parseColor("#C8030508"), Color.TRANSPARENT, Shader.TileMode.CLAMP
         )
         canvas.save()
-        canvas.scale(1.2f, 0.45f, cx + 4f * s, cy + 48f * s)
-        canvas.drawCircle(cx + 4f * s, cy + 48f * s, 96f * s, shadowPaint)
+        canvas.scale(1.25f, 0.42f, cx, cy + 48f * s)
+        canvas.drawCircle(cx, cy + 48f * s, 108f * s, shadowPaint)
         canvas.restore()
 
-        // 4. Perspective LED headlight beams projecting forward-up-right along the lane
+        // Front-left subtle headlight glow when headlights on
         if (headlightsOn) {
-            val beamLeft = Path().apply {
-                moveTo(cx + 96f * s, cy - 8f * s)
-                lineTo(cx + 235f * s, cy - 72f * s)
-                lineTo(cx + 250f * s, cy - 26f * s)
-                lineTo(cx + 94f * s, cy + 4f * s)
-                close()
-            }
-            val beamRight = Path().apply {
-                moveTo(cx + 114f * s, cy + 6f * s)
-                lineTo(cx + 260f * s, cy - 42f * s)
-                lineTo(cx + 272f * s, cy + 10f * s)
-                lineTo(cx + 110f * s, cy + 18f * s)
+            val beam = Path().apply {
+                moveTo(cx - 102f * s, cy + 28f * s)
+                lineTo(cx - 185f * s, cy + 68f * s)
+                lineTo(cx - 135f * s, cy + 102f * s)
+                lineTo(cx - 72f * s, cy + 46f * s)
                 close()
             }
             beamPaint.shader = LinearGradient(
-                cx + 96f * s, cy, cx + 255f * s, cy - 42f * s,
-                Color.parseColor("#66DCE8FF"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+                cx - 90f * s, cy + 36f * s, cx - 170f * s, cy + 84f * s,
+                Color.parseColor("#55DCE8FF"), Color.TRANSPARENT, Shader.TileMode.CLAMP
             )
-            canvas.drawPath(beamLeft, beamPaint)
-            canvas.drawPath(beamRight, beamPaint)
+            canvas.drawPath(beam, beamPaint)
         }
 
-        // 5. Draw 3D CX-5 Driving Bitmap (after road lines so car sits cleanly on top)
-        canvas.drawBitmap(drivingBmp, null, RectF(left, top, left + size, top + size), bmpPaint)
+        // Draw 3/4 Front-Left Parked CX-5
+        canvas.drawBitmap(parkedBmp, null, RectF(left, top, left + size, top + size), bmpPaint)
 
-        // 6. Subtle motion blur arcs inside the wheel rims (perspective-squashed, no crude X lines)
-        if (speedKmh > 1f) {
-            drawWheelMotionBlur(canvas, cx + 18f * s, cy + 44f * s, 18f * s)
-            drawWheelMotionBlur(canvas, cx + 100f * s, cy + 24f * s, 14f * s)
-        }
+        // Tesla-style minimalist vertical callout lines
+        val doorsOpen = areAnyDoorsOpen()
+        val labelAlpha = if (doorsOpen) 255 else 185
+        calloutLinePaint.alpha = labelAlpha
+        calloutTextPaint.alpha = labelAlpha
 
-        // 7. Dual brake light glow on rear taillights
+        // Left callout (車門)
+        val doorAnchorX = cx - 16f * s
+        val doorAnchorY = cy + 6f * s
+        val doorTopY = (top + 18f * s).coerceAtLeast(18f)
+        canvas.drawLine(doorAnchorX, doorAnchorY, doorAnchorX, doorTopY + 10f, calloutLinePaint)
+        calloutTextPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(
+            if (doorsOpen) "車門已開啟" else "車門已上鎖",
+            doorAnchorX,
+            doorTopY,
+            if (doorsOpen) calloutSubPaint else calloutTextPaint
+        )
+
+        // Right callout (尾門)
+        val trunkAnchorX = cx + 104f * s
+        val trunkAnchorY = cy - 22f * s
+        val trunkTopY = (top + 36f * s).coerceAtLeast(36f)
+        canvas.drawLine(trunkAnchorX, trunkAnchorY, trunkAnchorX, trunkTopY + 10f, calloutLinePaint)
+        canvas.drawText(
+            if (doorTrunkOpen) "尾門開啟" else "尾門",
+            trunkAnchorX,
+            trunkTopY,
+            if (doorTrunkOpen) calloutSubPaint else calloutTextPaint
+        )
+
+        // Brake light glow on rear-right visible taillight
         if (brakeLightsOn) {
-            val leftTailX = cx - 84f * s
-            val leftTailY = cy - 12f * s
-            val rightTailX = cx - 22f * s
-            val rightTailY = cy - 4f * s
-
             brakeGlowPaint.shader = RadialGradient(
-                leftTailX, leftTailY, 26f * s,
+                cx + 112f * s, cy - 18f * s, 22f * s,
                 Color.parseColor("#DDEF4444"), Color.TRANSPARENT, Shader.TileMode.CLAMP
             )
-            canvas.drawCircle(leftTailX, leftTailY, 26f * s, brakeGlowPaint)
-
-            brakeGlowPaint.shader = RadialGradient(
-                rightTailX, rightTailY, 30f * s,
-                Color.parseColor("#EEEF4444"), Color.TRANSPARENT, Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(rightTailX, rightTailY, 30f * s, brakeGlowPaint)
+            canvas.drawCircle(cx + 112f * s, cy - 18f * s, 22f * s, brakeGlowPaint)
         }
 
-        // 8. 4-corner amber turn signals / hazard
+        // Turn signals / Hazard
         if (blinkOn && (turnLeftOn || hazardOn)) {
-            drawAmberCorner(canvas, cx - 92f * s, cy - 10f * s, 22f * s)
-            drawAmberCorner(canvas, cx + 88f * s, cy - 12f * s, 20f * s)
+            drawAmberCorner(canvas, cx - 102f * s, cy + 28f * s, 20f * s)
+            drawAmberCorner(canvas, cx - 10f * s, cy + 16f * s, 16f * s)
         }
         if (blinkOn && (turnRightOn || hazardOn)) {
-            drawAmberCorner(canvas, cx - 20f * s, cy - 4f * s, 24f * s)
-            drawAmberCorner(canvas, cx + 114f * s, cy + 6f * s, 22f * s)
+            drawAmberCorner(canvas, cx - 44f * s, cy + 44f * s, 20f * s)
+            drawAmberCorner(canvas, cx + 112f * s, cy - 18f * s, 20f * s)
         }
     }
 
-    private fun drawWheelMotionBlur(canvas: Canvas, wx: Float, wy: Float, r: Float) {
-        val alpha = ((speedKmh / 100f).coerceIn(0.2f, 0.75f) * 140).toInt()
-        rimSpinPaint.color = Color.argb(alpha, 205, 218, 238)
-        rimSpinPaint.strokeWidth = 2.6f
+    /**
+     * 行進間狀態：參考 Tesla 正後方高視角 + 對稱雙藍車道線 + 轉向黃色盲點弧線
+     */
+    private fun drawTeslaDrivingRearCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
+        val horizonY = h * 0.14f
+        val bottomY = h * 0.98f
+        val cx = w * 0.50f
 
-        canvas.save()
-        canvas.translate(wx, wy)
-        // Match 3/4 perspective ellipse of the CX-5 wheels
-        canvas.scale(0.68f, 1.0f)
-        val oval = RectF(-r * 0.78f, -r * 0.78f, r * 0.78f, r * 0.78f)
-        canvas.drawArc(oval, wheelAngleDeg, 75f, false, rimSpinPaint)
-        canvas.drawArc(oval, wheelAngleDeg + 180f, 75f, false, rimSpinPaint)
-        rimSpinPaint.alpha = alpha / 2
-        val innerOval = RectF(-r * 0.48f, -r * 0.48f, r * 0.48f, r * 0.48f)
-        canvas.drawArc(innerOval, -wheelAngleDeg * 1.3f, 95f, false, rimSpinPaint)
-        canvas.restore()
-    }
+        // 1. Symmetrical Tesla blue perspective lane lines converging toward top-center
+        val topHalfWidth = w * 0.09f
+        val bottomHalfWidth = w * 0.36f
 
-    private fun drawPerspectiveRoad(canvas: Canvas, w: Float, h: Float) {
-        // Left & right lane boundaries converging toward upper-right vanishing area
-        // Kept outside the car body silhouette for clean separation
-        val leftStartX = w * 0.04f
-        val leftStartY = h * 0.72f
-        val leftEndX = w * 0.72f
-        val leftEndY = h * 0.16f
+        laneBluePaint.shader = LinearGradient(
+            cx, bottomY, cx, horizonY,
+            Color.parseColor("#EE3B82F6"),
+            Color.parseColor("#333B82F6"),
+            Shader.TileMode.CLAMP
+        )
+        laneBluePaint.strokeWidth = 5.5f
 
-        val rightStartX = w * 0.36f
-        val rightStartY = h * 0.96f
-        val rightEndX = w * 0.98f
-        val rightEndY = h * 0.28f
+        canvas.drawLine(cx - bottomHalfWidth, bottomY, cx - topHalfWidth, horizonY, laneBluePaint)
+        canvas.drawLine(cx + bottomHalfWidth, bottomY, cx + topHalfWidth, horizonY, laneBluePaint)
 
-        // Subtle continuous road glow under MRCC
-        val baseColor = if (mrccActive) Color.parseColor("#3E6AE1") else Color.parseColor("#334155")
-
+        // Subtle scrolling outer dashed road markings for speed sensation
         val segments = 6
         for (i in 0 until segments) {
-            val rawT = ((i.toFloat() / segments) - lanePhase + 1f) % 1f
-            // Non-linear perspective spacing (faster/longer near camera, tighter near horizon)
+            val rawT = ((i.toFloat() / segments) + lanePhase) % 1f
+            // Perspective acceleration: slower near horizon, faster near bottom
             val t0 = rawT * rawT * 0.65f + rawT * 0.35f
-            val t1 = (t0 + 0.085f * (1f - t0 * 0.6f)).coerceAtMost(1f)
+            val t1 = (t0 + 0.075f * (0.4f + t0 * 0.8f)).coerceAtMost(1f)
             if (t1 <= t0) continue
 
-            val alpha = ((1f - t0) * if (mrccActive) 210f else 150f).toInt().coerceIn(15, 220)
-            lanePaint.color = Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
-            lanePaint.strokeWidth = (5.5f * (1f - t0 * 0.65f)).coerceAtLeast(1.8f)
+            val y0 = horizonY + (bottomY - horizonY) * t0
+            val y1 = horizonY + (bottomY - horizonY) * t1
+            val outerHalf0 = (topHalfWidth + (bottomHalfWidth - topHalfWidth) * t0) * 1.48f
+            val outerHalf1 = (topHalfWidth + (bottomHalfWidth - topHalfWidth) * t1) * 1.48f
 
-            val lx0 = leftStartX + (leftEndX - leftStartX) * t0
-            val ly0 = leftStartY + (leftEndY - leftStartY) * t0
-            val lx1 = leftStartX + (leftEndX - leftStartX) * t1
-            val ly1 = leftStartY + (leftEndY - leftStartY) * t1
-            canvas.drawLine(lx0, ly0, lx1, ly1, lanePaint)
+            val alpha = (t0 * 140f).toInt().coerceIn(10, 140)
+            laneDashPaint.color = Color.argb(alpha, 100, 116, 139)
+            laneDashPaint.strokeWidth = (1.8f + t0 * 3.2f)
 
-            val rx0 = rightStartX + (rightEndX - rightStartX) * t0
-            val ry0 = rightStartY + (rightEndY - rightStartY) * t0
-            val rx1 = rightStartX + (rightEndX - rightStartX) * t1
-            val ry1 = rightStartY + (rightEndY - rightStartY) * t1
-            canvas.drawLine(rx0, ry0, rx1, ry1, lanePaint)
-        }
-    }
-
-    private fun drawMrccOverlay(canvas: Canvas, w: Float, h: Float) {
-        val mrccLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#883E6AE1")
-            strokeWidth = 3.2f
-            style = Paint.Style.STROKE
-        }
-        val leadFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#553E6AE1")
-            style = Paint.Style.FILL
-        }
-        val leadStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#CC60A5FA")
-            strokeWidth = 2.6f
-            style = Paint.Style.STROKE
-        }
-        val tailDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#EEEF4444")
-            style = Paint.Style.FILL
-        }
-        val badgeBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#CC1E3A8A")
-            style = Paint.Style.FILL
-        }
-        val badgeBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#60A5FA")
-            strokeWidth = 2f
-            style = Paint.Style.STROKE
-        }
-        val badgeText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 22f
-            isFakeBoldText = true
+            canvas.drawLine(cx - outerHalf0, y0, cx - outerHalf1, y1, laneDashPaint)
+            canvas.drawLine(cx + outerHalf0, y0, cx + outerHalf1, y1, laneDashPaint)
         }
 
-        // Soft continuous MRCC lane guide rails
-        canvas.drawLine(w * 0.04f, h * 0.72f, w * 0.72f, h * 0.16f, mrccLine)
-        canvas.drawLine(w * 0.36f, h * 0.96f, w * 0.98f, h * 0.28f, mrccLine)
+        // 2. Centered rear-chase 3D CX-5 with subtle suspension float
+        val bounceY = if (speedKmh > 1f) sin(bouncePhase) * (1.0f + (speedKmh / 120f) * 1.3f) else 0f
+        val size = minOf(w, h) * 0.72f
+        val left = cx - size / 2f
+        val top = h * 0.56f - size / 2f + bounceY
+        val carCy = top + size / 2f
+        val s = size / 300f
 
-        // Lead vehicle centered in the lane ahead (upper-right)
-        val lx = w * 0.76f
-        val ly = h * 0.25f
-        val leadBody = Path().apply {
-            moveTo(lx - 26f, ly + 8f)
-            lineTo(lx - 22f, ly - 8f)
-            lineTo(lx - 10f, ly - 15f)
-            lineTo(lx + 14f, ly - 15f)
-            lineTo(lx + 24f, ly - 6f)
-            lineTo(lx + 26f, ly + 8f)
-            close()
-        }
-        canvas.drawPath(leadBody, leadFill)
-        canvas.drawPath(leadBody, leadStroke)
-        canvas.drawCircle(lx - 16f, ly + 2f, 3.2f, tailDotPaint)
-        canvas.drawCircle(lx + 16f, ly + 2f, 3.2f, tailDotPaint)
+        // Soft ground shadow directly beneath tires
+        shadowPaint.shader = RadialGradient(
+            cx, carCy + 76f * s, 96f * s,
+            Color.parseColor("#D0030508"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+        )
+        canvas.save()
+        canvas.scale(1.1f, 0.36f, cx, carCy + 76f * s)
+        canvas.drawCircle(cx, carCy + 76f * s, 88f * s, shadowPaint)
+        canvas.restore()
 
-        // Perspective MRCC gap bars between ego CX-5 front and lead car
-        val gapPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#CC60A5FA")
-            strokeWidth = 3.5f
-            strokeCap = Paint.Cap.ROUND
-            style = Paint.Style.STROKE
-        }
-        for (i in 1..mrccGapLevel) {
-            val t = i * 0.17f
-            val bx = w * 0.56f + (lx - w * 0.56f) * t
-            val by = h * 0.42f + (ly - h * 0.42f) * t
-            val halfSpan = (20f * (1f - t * 0.45f))
-            canvas.drawLine(bx - halfSpan, by + halfSpan * 0.35f, bx + halfSpan, by - halfSpan * 0.35f, gapPaint)
+        // Subtle forward headlight glow ahead of the car
+        if (headlightsOn) {
+            val aheadGlow = Path().apply {
+                moveTo(cx - 56f * s, top + 60f * s)
+                lineTo(cx - 98f * s, horizonY + 12f)
+                lineTo(cx + 98f * s, horizonY + 12f)
+                lineTo(cx + 56f * s, top + 60f * s)
+                close()
+            }
+            beamPaint.shader = LinearGradient(
+                cx, top + 60f * s, cx, horizonY + 12f,
+                Color.parseColor("#38DCE8FF"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+            )
+            canvas.drawPath(aheadGlow, beamPaint)
         }
 
-        // Clean top-right MRCC speed pill
-        val pillRect = RectF(w * 0.64f, 8f, w * 0.97f, 44f)
-        canvas.drawRoundRect(pillRect, 18f, 18f, badgeBg)
-        canvas.drawRoundRect(pillRect, 18f, 18f, badgeBorder)
-        canvas.drawText("MRCC  $mrccSetSpeed", w * 0.68f, 33f, badgeText)
+        // Draw centered rear CX-5
+        canvas.drawBitmap(drivingBmp, null, RectF(left, top, left + size, top + size), bmpPaint)
+
+        // 3. Dual symmetrical brake lights (left & right taillights + high-mount stop light)
+        if (brakeLightsOn) {
+            val tailY = carCy + 20f * s
+            brakeGlowPaint.shader = RadialGradient(
+                cx - 64f * s, tailY, 28f * s,
+                Color.parseColor("#EEEF4444"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx - 64f * s, tailY, 28f * s, brakeGlowPaint)
+
+            brakeGlowPaint.shader = RadialGradient(
+                cx + 64f * s, tailY, 28f * s,
+                Color.parseColor("#EEEF4444"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx + 64f * s, tailY, 28f * s, brakeGlowPaint)
+
+            // High-mount center stop light
+            brakeGlowPaint.shader = RadialGradient(
+                cx, carCy - 30f * s, 18f * s,
+                Color.parseColor("#CCEF4444"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, carCy - 30f * s, 18f * s, brakeGlowPaint)
+        }
+
+        // 4. Tesla-style yellow blind-spot / turn-signal arc + rear corner blinkers
+        if (blinkOn && (turnLeftOn || hazardOn)) {
+            val arcRect = RectF(cx - 128f * s, carCy - 18f * s, cx - 54f * s, carCy + 76f * s)
+            canvas.drawArc(arcRect, 115f, 130f, false, blindSpotArcPaint)
+            drawAmberCorner(canvas, cx - 72f * s, carCy + 22f * s, 20f * s)
+        }
+        if (blinkOn && (turnRightOn || hazardOn)) {
+            val arcRect = RectF(cx + 54f * s, carCy - 18f * s, cx + 128f * s, carCy + 76f * s)
+            canvas.drawArc(arcRect, -65f, 130f, false, blindSpotArcPaint)
+            drawAmberCorner(canvas, cx + 72f * s, carCy + 22f * s, 20f * s)
+        }
     }
 }

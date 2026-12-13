@@ -2,8 +2,10 @@ package com.carui.tesla13
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -13,6 +15,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -48,7 +51,8 @@ data class AppEntry(
 data class AppPreset(
     val id: String,
     val label: String,
-    val packages: List<String>
+    val packages: List<String>,
+    val keywords: List<String>
 )
 
 class MainActivity : AppCompatActivity(), LocationListener {
@@ -60,24 +64,59 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private lateinit var canbusReceiver: CanbusReceiver
 
     private var isDimMode = false
+    private var isSplitPageMode = false
     private var brightnessPct = 80
     private var volumePct = 60
-    private var isSplitPageMode = false
     private var lastSpeedKmh = 0f
     private var installedApps: List<AppEntry> = emptyList()
     private var pendingCustomSlotIndex: Int? = null
 
     private val mapPresets = listOf(
-        AppPreset("google_maps", "Google 地圖", listOf("com.google.android.apps.maps")),
-        AppPreset("naviking", "導航王", listOf("com.kingwaytek.naviking3d", "com.kingwaytek", "com.kingwaytek.naviking")),
-        AppPreset("amap", "高德地圖", listOf("com.autonavi.minimap", "com.autonavi.amapauto"))
+        AppPreset(
+            "google_maps", "Google 地圖",
+            listOf("com.google.android.apps.maps"),
+            listOf("maps", "google 地圖", "地圖")
+        ),
+        AppPreset(
+            "naviking", "導航王",
+            listOf("com.kingwaytek.naviking3d", "com.kingwaytek", "com.kingwaytek.naviking", "com.kingwaytek.naviking.a5"),
+            listOf("導航王", "naviking", "kingwaytek")
+        ),
+        AppPreset(
+            "amap", "高德地圖",
+            listOf("com.autonavi.minimap", "com.autonavi.amapauto"),
+            listOf("高德", "amap", "autonavi")
+        )
     )
 
     private val musicPresets = listOf(
-        AppPreset("yt_music", "YT Music", listOf("com.google.android.apps.youtube.music")),
-        AppPreset("spotify", "Spotify", listOf("com.spotify.music")),
-        AppPreset("kkbox", "KKBOX", listOf("com.skysoft.kkbox.android"))
+        AppPreset(
+            "yt_music", "YT Music",
+            listOf("com.google.android.apps.youtube.music"),
+            listOf("yt music", "youtube music")
+        ),
+        AppPreset(
+            "spotify", "Spotify",
+            listOf("com.spotify.music", "com.spotify.lite"),
+            listOf("spotify")
+        ),
+        AppPreset(
+            "kkbox", "KKBOX",
+            listOf("com.skysoft.kkbox.android"),
+            listOf("kkbox")
+        )
     )
+
+    private val mediaMetadataReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent == null) return
+            val track = intent.getStringExtra("track")
+            val artist = intent.getStringExtra("artist")
+            if (!track.isNullOrBlank()) {
+                binding.tvMediaStatus.text = if (!artist.isNullOrBlank()) "$track — $artist" else track
+            }
+        }
+    }
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -136,17 +175,26 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     override fun onStart() {
         super.onStart()
-        val filter = CanbusReceiver.createFilter()
+        val canFilter = CanbusReceiver.createFilter()
+        val mediaFilter = IntentFilter().apply {
+            addAction("com.android.music.metachanged")
+            addAction("com.android.music.playstatechanged")
+            addAction("com.spotify.music.metadatachanged")
+            addAction("com.google.android.music.metachanged")
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(canbusReceiver, filter, Context.RECEIVER_EXPORTED)
+            registerReceiver(canbusReceiver, canFilter, Context.RECEIVER_EXPORTED)
+            registerReceiver(mediaMetadataReceiver, mediaFilter, Context.RECEIVER_EXPORTED)
         } else {
-            registerReceiver(canbusReceiver, filter)
+            registerReceiver(canbusReceiver, canFilter)
+            registerReceiver(mediaMetadataReceiver, mediaFilter)
         }
     }
 
     override fun onStop() {
         super.onStop()
         unregisterReceiver(canbusReceiver)
+        unregisterReceiver(mediaMetadataReceiver)
     }
 
     override fun onResume() {
@@ -187,8 +235,12 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun refreshMapAndMusicButtons() {
-        binding.btnActiveMap.text = "${getActiveMapPreset().label} ▼"
-        binding.btnActiveMusic.text = "${getActiveMusicPreset().label} ▼"
+        val activeMap = getActiveMapPreset()
+        val activeMusic = getActiveMusicPreset()
+        binding.btnActiveMap.text = "${activeMap.label} ▼"
+        binding.tvNavSubtitle.text = "目前選擇：${activeMap.label}（點擊啟動導航，長按切換）"
+        binding.btnActiveMusic.text = "${activeMusic.label} ▼"
+        binding.tvMediaStatus.text = "目前選擇：${activeMusic.label}（點擊啟動，長按切換）"
     }
 
     private fun updateTurnSignalButtons() {
@@ -276,7 +328,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
         binding.btnActiveMap.setOnClickListener {
             val active = getActiveMapPreset()
-            launchAppByPackages(active.packages, "尚未安裝 ${active.label}")
+            launchPresetSmart(active)
         }
         binding.btnActiveMap.setOnLongClickListener { view ->
             showSwitcherPopup(view, mapPresets, getActiveMapPreset().id) { chosen ->
@@ -289,7 +341,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
         binding.btnActiveMusic.setOnClickListener {
             val active = getActiveMusicPreset()
-            launchAppByPackages(active.packages, "尚未安裝 ${active.label}")
+            launchPresetSmart(active)
         }
         binding.btnActiveMusic.setOnLongClickListener { view ->
             showSwitcherPopup(view, musicPresets, getActiveMusicPreset().id) { chosen ->
@@ -323,17 +375,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 ContextCompat.getColor(this, if (next) R.color.status_red else R.color.text_primary)
             )
         }
-        binding.btnModeToggle.setOnClickListener {
-            isDimMode = !isDimMode
-            binding.rootContainer.alpha = if (isDimMode) 0.72f else 1.0f
-            binding.btnModeToggle.text = if (isDimMode) "恢復亮度" else "極簡夜間"
-        }
-
-        // Brightness & Volume Controls
-        binding.btnBrightDown.setOnClickListener { adjustBrightness(-10) }
-        binding.btnBrightUp.setOnClickListener { adjustBrightness(10) }
-        binding.btnVolDown.setOnClickListener { adjustVolumePct(-5) }
-        binding.btnVolUp.setOnClickListener { adjustVolumePct(5) }
         binding.btnMrccToggle.setOnClickListener {
             if (binding.cx5VehicleView.isParked) {
                 binding.cx5VehicleView.isParked = false
@@ -347,8 +388,20 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 if (next) R.drawable.bg_pill_blue else R.drawable.bg_pill_button
             )
         }
+        binding.btnModeToggle.setOnClickListener {
+            isDimMode = !isDimMode
+            binding.rootContainer.alpha = if (isDimMode) 0.72f else 1.0f
+            binding.btnModeToggle.text = if (isDimMode) "恢復" else "夜間"
+        }
 
-        // Bottom Dock (Home + Split-Page switcher right next to Home)
+        // Brightness & Volume Controls
+        binding.btnBrightDown.setOnClickListener { adjustBrightness(-10) }
+        binding.btnBrightUp.setOnClickListener { adjustBrightness(10) }
+        binding.tvBrightnessVal.setOnClickListener { requestWriteSettingsIfNeeded() }
+        binding.btnVolDown.setOnClickListener { adjustVolumePct(-5) }
+        binding.btnVolUp.setOnClickListener { adjustVolumePct(5) }
+
+        // Bottom Dock
         binding.dockHome.setOnClickListener {
             isSplitPageMode = false
             binding.bottomCardsRow.visibility = View.VISIBLE
@@ -362,11 +415,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
             binding.dockSplitPage.setBackgroundResource(
                 if (isSplitPageMode) R.drawable.bg_pill_blue else R.drawable.bg_pill_button
             )
-            Toast.makeText(
-                this,
-                if (isSplitPageMode) "已切換為寬版導航分頁" else "已恢復雙欄主控台",
-                Toast.LENGTH_SHORT
-            ).show()
         }
         binding.dockNav.setOnClickListener { binding.btnActiveMap.performClick() }
         binding.dockMusic.setOnClickListener { binding.btnActiveMusic.performClick() }
@@ -376,6 +424,16 @@ class MainActivity : AppCompatActivity(), LocationListener {
         }
         binding.dockSettings.setOnClickListener {
             startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun requestWriteSettingsIfNeeded() {
+        if (!Settings.System.canWrite(this)) {
+            Toast.makeText(this, "請開啟「修改系統設定」以同步控制車機背光", Toast.LENGTH_LONG).show()
+            val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(intent)
         }
     }
 
@@ -399,6 +457,8 @@ class MainActivity : AppCompatActivity(), LocationListener {
         val lp = window.attributes
         lp.screenBrightness = (pct / 100f).coerceIn(0.05f, 1.0f)
         window.attributes = lp
+        // Software screen dimming fallback so brightness changes are always visible immediately
+        binding.rootContainer.alpha = (0.35f + (pct / 100f) * 0.65f).coerceIn(0.35f, 1.0f)
 
         if (Settings.System.canWrite(this)) {
             val sysVal = ((pct / 100f) * 255).roundToInt().coerceIn(12, 255)
@@ -410,7 +470,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         volumePct = (volumePct + deltaPct).coerceIn(0, 100)
         val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val targetVol = ((volumePct / 100f) * maxVol).roundToInt().coerceIn(0, maxVol)
-        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
+        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, AudioManager.FLAG_SHOW_UI)
         updateVolumeDisplay()
     }
 
@@ -480,6 +540,32 @@ class MainActivity : AppCompatActivity(), LocationListener {
         val upEvent = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_UP, keyCode, 0)
         audioManager.dispatchMediaKeyEvent(downEvent)
         audioManager.dispatchMediaKeyEvent(upEvent)
+    }
+
+    private fun launchPresetSmart(preset: AppPreset) {
+        for (pkg in preset.packages) {
+            val intent = packageManager.getLaunchIntentForPackage(pkg)
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                return
+            }
+        }
+        // Fallback: search installed apps by label/package keyword
+        val match = installedApps.firstOrNull { app ->
+            val lbl = app.label.lowercase(Locale.getDefault())
+            val pkg = app.packageName.lowercase(Locale.getDefault())
+            preset.keywords.any { kw -> lbl.contains(kw) || pkg.contains(kw) }
+        }
+        if (match != null) {
+            val intent = packageManager.getLaunchIntentForPackage(match.packageName)
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                return
+            }
+        }
+        Toast.makeText(this, "找不到「${preset.label}」，請確認是否已安裝或從全部應用開啟", Toast.LENGTH_SHORT).show()
     }
 
     private fun launchAppByPackages(packages: List<String>, fallbackToast: String) {

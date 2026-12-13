@@ -14,7 +14,7 @@
         android:background="@color/bg_left_panel"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="24dp"
+        android:paddingHorizontal="28dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -288,59 +288,76 @@
             android:orientation="vertical"
             android:visibility="visible">
 
-            <!-- Navigation Card (Single Active Map Button + Long-press Switcher) -->
-            <LinearLayout
+            <!-- Navigation Card with Dark Vector Map Background -->
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginBottom="16dp"
                 android:layout_weight="1.15"
                 android:background="@drawable/bg_card_rounded"
-                android:orientation="vertical"
-                android:padding="22dp">
+                android:clipToOutline="true">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0.72"
+                    android:contentDescription="@string/nav_title"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/map_dark_bg" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:padding="22dp">
 
-                    <TextView
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/nav_title"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/nav_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btnActiveMap"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:background="@drawable/bg_pill_blue"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingHorizontal="20dp"
+                            android:text="Google 地圖 ▼"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
 
                     <TextView
-                        android:id="@+id/btnActiveMap"
+                        android:id="@+id/tvNavSubtitle"
                         android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_pill_blue"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingHorizontal="20dp"
-                        android:text="Google 地圖 ▼"
+                        android:layout_height="wrap_content"
+                        android:background="#AA0D0F12"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
+                        android:text="點擊右上角按鈕直接開啟導航，長按可切換 Google 地圖／導航王／高德地圖"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textSize="14sp" />
                 </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/tvNavSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="點擊右上角按鈕直接開啟導航，長按可切換 Google 地圖／導航王／高德地圖"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="15sp" />
-            </LinearLayout>
+            </FrameLayout>
 
             <!-- Bottom Row: Media + Customizable Shortcuts -->
             <LinearLayout
@@ -631,7 +648,7 @@
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
                     android:focusable="true"
-                    android:paddingHorizontal="18dp"
+                    android:paddingHorizontal="14dp"
                     android:paddingVertical="8dp"
                     android:text="返回儀表"
                     android:textColor="@color/text_primary"
@@ -727,12 +744,12 @@
             android:id="@+id/dockHome"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="6dp"
+            android:layout_marginHorizontal="4dp"
             android:background="@drawable/bg_pill_blue"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="14dp"
             android:text="🏠 首頁"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
@@ -742,12 +759,12 @@
             android:id="@+id/dockSplitPage"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="6dp"
+            android:layout_marginHorizontal="4dp"
             android:background="@drawable/bg_pill_button"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="14dp"
             android:text="⧉ 分頁"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -756,12 +773,12 @@
             android:id="@+id/dockNav"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="6dp"
+            android:layout_marginHorizontal="4dp"
             android:background="@drawable/bg_pill_button"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="14dp"
             android:text="🧭 導航"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -770,12 +787,12 @@
             android:id="@+id/dockMusic"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="6dp"
+            android:layout_marginHorizontal="4dp"
             android:background="@drawable/bg_pill_button"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="14dp"
             android:text="🎵 音樂"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -784,12 +801,12 @@
             android:id="@+id/dockApps"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="6dp"
+            android:layout_marginHorizontal="4dp"
             android:background="@drawable/bg_pill_button"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="14dp"
             android:text="⠿ 應用"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
@@ -798,12 +815,12 @@
             android:id="@+id/dockSettings"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="6dp"
+            android:layout_marginHorizontal="4dp"
             android:background="@drawable/bg_pill_button"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="14dp"
             android:text="⚙ 設定"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="300dp"
+    android:viewportWidth="180"
+    android:viewportHeight="300">
+
+    <path
+        android:strokeColor="#3E6AE1"
+        android:strokeWidth="2"
+        android:strokeAlpha="0.45"
+        android:pathData="M52,32 Q90,14 128,32" />
+    <path
+        android:strokeColor="#3E6AE1"
+        android:strokeWidth="2"
+        android:strokeAlpha="0.25"
+        android:pathData="M40,22 Q90,0 140,22" />
+
+    <!-- CX-5 SUV Silhouette -->
+    <path
+        android:fillColor="#252B36"
+        android:strokeColor="#5A6475"
+        android:strokeWidth="2"
+        android:pathData="M90,46 C62,46 46,62 44,90 L42,226 C42,248 54,262 72,264 L108,264 C126,262 138,248 138,226 L136,90 C134,62 118,46 90,46 Z" />
+
+    <path
+        android:strokeColor="#3A4252"
+        android:strokeWidth="1.5"
+        android:pathData="M58,64 L64,104 M122,64 L116,104" />
+
+    <path
+        android:fillColor="#11151C"
+        android:pathData="M52,106 L128,106 L122,138 L58,138 Z" />
+
+    <path
+        android:fillColor="#161B24"
+        android:pathData="M58,144 L122,144 L120,206 L60,206 Z" />
+
+    <path
+        android:fillColor="#11151C"
+        android:pathData="M60,212 L120,212 L126,238 L54,238 Z" />
+
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M48,58 L62,54 L60,60 L48,64 Z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M132,58 L118,54 L120,60 L132,64 Z" />
+
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M46,248 L64,252 L64,256 L48,253 Z" />
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M134,248 L116,252 L116,256 L132,253 Z" />
+
+    <path
+        android:fillColor="#2D3542"
+        android:pathData="M34,104 L44,106 L44,116 L34,114 Z" />
+    <path
+        android:fillColor="#2D3542"
+        android:pathData="M146,104 L136,106 L136,116 L146,114 Z" />
+</vector>

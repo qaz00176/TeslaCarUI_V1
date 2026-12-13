@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TeslaCarUI CX-5</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="gps_searching">GPS 定位中...</string>
+    <string name="gps_locked">GPS 已連線</string>
+    <string name="gps_no_perm">請開啟定位權限</string>
+    <string name="nav_title">導航地圖（長按切換）</string>
+    <string name="media_title">媒體播放</string>
+    <string name="media_subtitle">通用車機媒體快捷控制</string>
+    <string name="shortcuts_title">自訂快捷（長按可更換 App）</string>
+    <string name="apps_title">全部應用程式</string>
+</resources>

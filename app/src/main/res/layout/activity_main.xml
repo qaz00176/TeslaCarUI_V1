@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/bg_root">
 
-    <!-- Seamless Top Status Bar (no borders or dividers) -->
+    <!-- Seamless Top Status Bar -->
     <LinearLayout
         android:id="@+id/topStatusBar"
         android:layout_width="0dp"
@@ -19,31 +19,31 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <TextView
+        <ImageView
             android:id="@+id/dockHome"
-            android:layout_width="38dp"
+            android:layout_width="34dp"
             android:layout_height="34dp"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="8dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
+            android:contentDescription="Home"
             android:focusable="true"
-            android:gravity="center"
-            android:text="🏠"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp" />
+            android:padding="5dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_home_user" />
 
-        <TextView
+        <ImageView
             android:id="@+id/dockSplitPage"
-            android:layout_width="38dp"
+            android:layout_width="34dp"
             android:layout_height="34dp"
             android:layout_marginEnd="14dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
+            android:contentDescription="Split"
             android:focusable="true"
-            android:gravity="center"
-            android:text="⧉"
-            android:textColor="@color/text_secondary"
-            android:textSize="18sp" />
+            android:padding="5dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_split_user" />
 
         <TextView
             android:id="@+id/tvGearIndicator"
@@ -73,9 +73,9 @@
 
         <TextView
             android:id="@+id/btnChristmasToggle"
-            android:layout_width="42dp"
+            android:layout_width="40dp"
             android:layout_height="28dp"
-            android:layout_marginEnd="14dp"
+            android:layout_marginEnd="12dp"
             android:background="@drawable/bg_pill_button"
             android:clickable="true"
             android:focusable="true"
@@ -83,6 +83,25 @@
             android:text="🎄"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
+
+        <!-- Minimalist Monochrome Bluetooth & Wi-Fi Status Icons -->
+        <ImageView
+            android:id="@+id/imgBtStatus"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="10dp"
+            android:contentDescription="Bluetooth"
+            android:src="@drawable/ic_bt_mono"
+            app:tint="#E2E8F0" />
+
+        <ImageView
+            android:id="@+id/imgWifiStatus"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="14dp"
+            android:contentDescription="Wi-Fi"
+            android:src="@drawable/ic_wifi_mono"
+            app:tint="#E2E8F0" />
 
         <TextView
             android:id="@+id/tvCanbusAc"
@@ -112,7 +131,7 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Left Vehicle Panel (33% width, edge-to-edge seamless, no outer border/margin) -->
+    <!-- Left Vehicle Panel (33% width, seamless) -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/leftPanel"
         android:layout_width="0dp"
@@ -124,7 +143,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/topStatusBar">
 
-        <!-- Full-bleed Dynamic CX-5 Canvas View (garland + Santa at top, car below speed) -->
+        <!-- Dynamic CX-5 Canvas View -->
         <com.carui.tesla13.Cx5VehicleView
             android:id="@+id/cx5VehicleView"
             android:layout_width="0dp"
@@ -134,12 +153,12 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Centered Speed Overlay (positioned cleanly below top garland/Santa strip) -->
+        <!-- Speed Centered Directly in the Center of Lane Lines -->
         <LinearLayout
             android:id="@+id/speedOverlay"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="62dp"
+            android:layout_marginTop="104dp"
             android:gravity="bottom"
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
@@ -153,24 +172,24 @@
                 android:fontFamily="sans-serif-light"
                 android:text="0"
                 android:textColor="@color/text_primary"
-                android:textSize="62sp" />
+                android:textSize="58sp" />
 
             <TextView
                 android:id="@+id/tvSpeedUnit"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_marginBottom="12dp"
+                android:layout_marginStart="5dp"
+                android:layout_marginBottom="11dp"
                 android:text="@string/unit_kmh"
                 android:textColor="@color/text_secondary"
-                android:textSize="15sp" />
+                android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- Subtle Turn signal / Hazard controls on right edge of left panel -->
+        <!-- Turn signal / Hazard controls -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="68dp"
+            android:layout_marginTop="62dp"
             android:layout_marginEnd="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -214,27 +233,36 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Compact Media Player Bar (matching reference image) -->
+        <!-- Enlarged Media Player with Album Art, Track Title & Equal-Sized Controls -->
         <LinearLayout
             android:id="@+id/cardMedia"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="72dp"
             android:layout_marginHorizontal="12dp"
             android:layout_marginBottom="8dp"
             android:background="@drawable/bg_popup_glass"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="10dp"
             app:layout_constraintBottom_toTopOf="@id/leftQuickControls"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
+
+            <ImageView
+                android:id="@+id/imgAlbumArt"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="Album Art"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_album_placeholder" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:paddingEnd="8dp">
+                android:paddingEnd="6dp">
 
                 <TextView
                     android:id="@+id/btnActiveMusic"
@@ -243,6 +271,18 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:text="YT Music ▼"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvMediaTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="等待音樂播放"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -255,25 +295,25 @@
                     android:maxLines="1"
                     android:text="YT Music"
                     android:textColor="@color/text_muted"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/btnMediaPrev"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="⏮"
                 android:textColor="@color/text_primary"
-                android:textSize="17sp" />
+                android:textSize="18sp" />
 
             <TextView
                 android:id="@+id/btnMediaPlayPause"
-                android:layout_width="40dp"
-                android:layout_height="36dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true"
@@ -284,18 +324,18 @@
 
             <TextView
                 android:id="@+id/btnMediaNext"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="⏭"
                 android:textColor="@color/text_primary"
-                android:textSize="17sp" />
+                android:textSize="18sp" />
         </LinearLayout>
 
-        <!-- 4 Clean Icon-style Vehicle Quick Controls -->
+        <!-- 4 Vehicle Quick Controls -->
         <LinearLayout
             android:id="@+id/leftQuickControls"
             android:layout_width="0dp"
@@ -366,7 +406,7 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Right Main Stage (67% width, 100% seamless full-bleed map with ZERO margins/borders) -->
+    <!-- Right Main Stage (67% width, 100% full-bleed map) -->
     <FrameLayout
         android:id="@+id/rightPanel"
         android:layout_width="0dp"
@@ -395,7 +435,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <!-- Floating top-left Map Selector Pill matching reference image -->
+            <!-- Floating Map Selector Pill (NO magnifying glass icon) -->
             <TextView
                 android:id="@+id/btnActiveMap"
                 android:layout_width="wrap_content"
@@ -407,14 +447,14 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:paddingHorizontal="18dp"
-                android:text="📍 導航王 ▼   🔍"
+                android:text="📍 導航王 ▼"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <!-- Floating bottom-left Map Quick Controls matching Tesla UI -->
+            <!-- Floating bottom-left Map Quick Controls -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -518,270 +558,270 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Seamless Bottom Dock (no borders or divider lines) -->
-    <LinearLayout
+    <!-- Seamless Bottom Dock: Left 33% = A/C + Brightness + Volume; Right 67% = 6 Custom Apps aligned flush with map left edge + All Apps & Settings anchored bottom-right -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/bottomDock"
         android:layout_width="0dp"
         android:layout_height="58dp"
         android:background="@android:color/transparent"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <TextView
-            android:id="@+id/tvDockAcTemp"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginEnd="14dp"
-            android:gravity="center"
-            android:text="❄ 22.5°C"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btnDockBrightness"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginEnd="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="☀"
-            android:textColor="@color/text_primary"
-            android:textSize="20sp" />
-
-        <TextView
-            android:id="@+id/btnDockVolume"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginEnd="28dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="🔊"
-            android:textColor="@color/text_primary"
-            android:textSize="20sp" />
-
-        <!-- Pure Icon-Only Scrollable App Dock (up to 6 Customizable Apps + Built-ins) -->
-        <HorizontalScrollView
-            android:id="@+id/dockScrollView"
+        <!-- Bottom-Left (33% width matching leftPanel) -->
+        <LinearLayout
+            android:id="@+id/bottomLeftCluster"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:fillViewport="false"
-            android:scrollbars="none">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/bottomRightCluster"
+            app:layout_constraintHorizontal_weight="0.33"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
-            <LinearLayout
-                android:id="@+id/dockAppsContainer"
+            <TextView
+                android:id="@+id/tvDockAcTemp"
                 android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="14dp"
+                android:gravity="center"
+                android:text="❄ 22.5°C"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/btnDockBrightness"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="10dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="Brightness"
+                android:focusable="true"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_bright_user" />
+
+            <ImageView
+                android:id="@+id/btnDockVolume"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="Volume"
+                android:focusable="true"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vol_user" />
+        </LinearLayout>
+
+        <!-- Bottom-Right (67% width aligned flush with map left edge) -->
+        <LinearLayout
+            android:id="@+id/bottomRightCluster"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingEnd="16dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_weight="0.67"
+            app:layout_constraintStart_toEndOf="@id/bottomLeftCluster"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <!-- 6 Custom App Slots starting flush at map left edge -->
+            <HorizontalScrollView
+                android:id="@+id/dockScrollView"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:fillViewport="false"
+                android:scrollbars="none">
 
-                <TextView
-                    android:id="@+id/dockNav"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="🧭"
-                    android:textColor="@color/text_primary"
-                    android:textSize="22sp" />
+                <LinearLayout
+                    android:id="@+id/dockAppsContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/dockMusic"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="🎵"
-                    android:textColor="@color/text_primary"
-                    android:textSize="22sp" />
+                    <FrameLayout
+                        android:id="@+id/slotCustom1"
+                        android:layout_width="46dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="14dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <ImageView
+                            android:id="@+id/imgSlot1"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/txtSlot1"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:text="+"
+                            android:textColor="@color/text_muted"
+                            android:textSize="22sp" />
+                    </FrameLayout>
 
-                <FrameLayout
-                    android:id="@+id/slotCustom1"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView
-                        android:id="@+id/imgSlot1"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
-                        android:visibility="gone" />
-                    <TextView
-                        android:id="@+id/txtSlot1"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="+"
-                        android:textColor="@color/text_muted"
-                        android:textSize="22sp" />
-                </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/slotCustom2"
+                        android:layout_width="46dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="14dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <ImageView
+                            android:id="@+id/imgSlot2"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/txtSlot2"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:text="+"
+                            android:textColor="@color/text_muted"
+                            android:textSize="22sp" />
+                    </FrameLayout>
 
-                <FrameLayout
-                    android:id="@+id/slotCustom2"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView
-                        android:id="@+id/imgSlot2"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
-                        android:visibility="gone" />
-                    <TextView
-                        android:id="@+id/txtSlot2"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="+"
-                        android:textColor="@color/text_muted"
-                        android:textSize="22sp" />
-                </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/slotCustom3"
+                        android:layout_width="46dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="14dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <ImageView
+                            android:id="@+id/imgSlot3"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/txtSlot3"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:text="+"
+                            android:textColor="@color/text_muted"
+                            android:textSize="22sp" />
+                    </FrameLayout>
 
-                <FrameLayout
-                    android:id="@+id/slotCustom3"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView
-                        android:id="@+id/imgSlot3"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
-                        android:visibility="gone" />
-                    <TextView
-                        android:id="@+id/txtSlot3"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="+"
-                        android:textColor="@color/text_muted"
-                        android:textSize="22sp" />
-                </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/slotCustom4"
+                        android:layout_width="46dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="14dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <ImageView
+                            android:id="@+id/imgSlot4"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/txtSlot4"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:text="+"
+                            android:textColor="@color/text_muted"
+                            android:textSize="22sp" />
+                    </FrameLayout>
 
-                <FrameLayout
-                    android:id="@+id/slotCustom4"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView
-                        android:id="@+id/imgSlot4"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
-                        android:visibility="gone" />
-                    <TextView
-                        android:id="@+id/txtSlot4"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="+"
-                        android:textColor="@color/text_muted"
-                        android:textSize="22sp" />
-                </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/slotCustom5"
+                        android:layout_width="46dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="14dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <ImageView
+                            android:id="@+id/imgSlot5"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/txtSlot5"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:text="+"
+                            android:textColor="@color/text_muted"
+                            android:textSize="22sp" />
+                    </FrameLayout>
 
-                <FrameLayout
-                    android:id="@+id/slotCustom5"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView
-                        android:id="@+id/imgSlot5"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
-                        android:visibility="gone" />
-                    <TextView
-                        android:id="@+id/txtSlot5"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="+"
-                        android:textColor="@color/text_muted"
-                        android:textSize="22sp" />
-                </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/slotCustom6"
+                        android:layout_width="46dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="14dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <ImageView
+                            android:id="@+id/imgSlot6"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/txtSlot6"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:text="+"
+                            android:textColor="@color/text_muted"
+                            android:textSize="22sp" />
+                    </FrameLayout>
+                </LinearLayout>
+            </HorizontalScrollView>
 
-                <FrameLayout
-                    android:id="@+id/slotCustom6"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView
-                        android:id="@+id/imgSlot6"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
-                        android:visibility="gone" />
-                    <TextView
-                        android:id="@+id/txtSlot6"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="+"
-                        android:textColor="@color/text_muted"
-                        android:textSize="22sp" />
-                </FrameLayout>
+            <!-- All Apps & Settings anchored at bottom-right -->
+            <TextView
+                android:id="@+id/dockApps"
+                android:layout_width="44dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="10dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="⠿"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp" />
 
-                <TextView
-                    android:id="@+id/dockApps"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="⠿"
-                    android:textColor="@color/text_primary"
-                    android:textSize="22sp" />
+            <TextView
+                android:id="@+id/dockSettings"
+                android:layout_width="44dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="⚙"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/dockSettings"
-                    android:layout_width="46dp"
-                    android:layout_height="42dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="⚙"
-                    android:textColor="@color/text_primary"
-                    android:textSize="22sp" />
-
-            </LinearLayout>
-        </HorizontalScrollView>
-
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

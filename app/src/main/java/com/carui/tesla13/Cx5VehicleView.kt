@@ -87,6 +87,12 @@ class Cx5VehicleView @JvmOverloads constructor(
     private val drivingBmp: Bitmap by lazy {
         BitmapFactory.decodeResource(resources, R.drawable.cx5_driving)
     }
+    private val xmasGarlandBmp: Bitmap by lazy {
+        BitmapFactory.decodeResource(resources, R.drawable.xmas_garland_user)
+    }
+    private val xmasSantaBmp: Bitmap by lazy {
+        BitmapFactory.decodeResource(resources, R.drawable.xmas_santa_user)
+    }
 
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val openBmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -199,57 +205,25 @@ class Cx5VehicleView @JvmOverloads constructor(
     }
 
     private fun drawSnowfallOverlay(canvas: Canvas, w: Float, h: Float, dt: Float) {
-        val now = System.currentTimeMillis()
+        // 1. User's pine garland with warm lights across the top
+        val garlandH = w * (xmasGarlandBmp.height.toFloat() / xmasGarlandBmp.width.toFloat())
+        canvas.drawBitmap(xmasGarlandBmp, null, RectF(0f, 0f, w, garlandH.coerceAtMost(56f)), bmpPaint)
 
-        val loops = 5
-        val segW = w / loops
-        val garlandPath = Path()
-        for (i in 0 until loops) {
-            val x0 = i * segW
-            val x1 = (i + 1) * segW
-            val xm = (x0 + x1) * 0.5f
-            if (i == 0) garlandPath.moveTo(x0, 6f)
-            garlandPath.quadTo(xm, 24f, x1, 6f)
-        }
-        canvas.drawPath(garlandPath, garlandWirePaint)
-
-        val bulbColors = intArrayOf(
-            Color.parseColor("#EF4444"),
-            Color.parseColor("#FACC15"),
-            Color.parseColor("#22C55E"),
-            Color.parseColor("#60A5FA")
-        )
-        val bulbCount = 12
-        for (i in 0..bulbCount) {
-            val frac = i.toFloat() / bulbCount
-            val bx = frac * w
-            val loopPhase = (frac * loops) % 1f
-            val by = 6f + 4f * loopPhase * (1f - loopPhase) * 18f
-            val c = bulbColors[i % bulbColors.size]
-            val twinkle = ((now / 380L + i) % 3L != 0L)
-            if (twinkle) {
-                bulbGlowPaint.shader = RadialGradient(
-                    bx, by + 4f, 14f,
-                    Color.argb(140, Color.red(c), Color.green(c), Color.blue(c)),
-                    Color.TRANSPARENT, Shader.TileMode.CLAMP
-                )
-                canvas.drawCircle(bx, by + 4f, 14f, bulbGlowPaint)
-            }
-            bulbCorePaint.color = if (twinkle) c else Color.argb(110, Color.red(c), Color.green(c), Color.blue(c))
-            canvas.drawCircle(bx, by + 4f, 4.2f, bulbCorePaint)
-        }
-
+        // 2. User's golden Santa & 3 reindeer sleigh gliding smoothly across the top
         santaProgress = (santaProgress + 0.11f * dt) % 1.35f
-        val sx = -60f + santaProgress * (w + 120f)
-        val sy = 44f + sin(santaProgress * 12f) * 4f
+        val santaW = (w * 0.44f).coerceIn(140f, 240f)
+        val santaH = santaW * (xmasSantaBmp.height.toFloat() / xmasSantaBmp.width.toFloat())
+        val sx = -santaW + santaProgress * (w + santaW * 1.4f)
+        val sy = garlandH * 0.65f + sin(santaProgress * 10f) * 3.5f
 
         santaTrailPaint.shader = LinearGradient(
-            sx - 95f, sy, sx - 10f, sy,
-            Color.TRANSPARENT, Color.parseColor("#CCFACC15"), Shader.TileMode.CLAMP
+            sx - 70f, sy + santaH * 0.5f, sx + 10f, sy + santaH * 0.5f,
+            Color.TRANSPARENT, Color.parseColor("#88FACC15"), Shader.TileMode.CLAMP
         )
-        canvas.drawLine(sx - 95f, sy - 4f, sx - 12f, sy - 4f, santaTrailPaint)
-        canvas.drawText("🛷🎅  🦌🦌", sx, sy, santaTextPaint)
+        canvas.drawLine(sx - 70f, sy + santaH * 0.6f, sx + 10f, sy + santaH * 0.6f, santaTrailPaint)
+        canvas.drawBitmap(xmasSantaBmp, null, RectF(sx, sy, sx + santaW, sy + santaH), bmpPaint)
 
+        // 3. Gentle Falling Snowflakes
         for (flake in snowflakes) {
             flake.yFrac = (flake.yFrac + flake.speed * dt) % 1f
             flake.xFrac = (flake.xFrac + flake.drift * dt + 1f) % 1f
@@ -392,7 +366,7 @@ class Cx5VehicleView @JvmOverloads constructor(
      * 行進間狀態：Tesla 正後方高視角 + 對稱車道線 + 純光暈方向燈與盲點弧線
      */
     private fun drawTeslaDrivingRearCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
-        val horizonY = h * 0.30f
+        val horizonY = h * 0.24f
         val bottomY = h * 0.98f
         val cx = w * 0.50f
 
@@ -444,9 +418,9 @@ class Cx5VehicleView @JvmOverloads constructor(
         }
 
         val bounceY = if (speedKmh > 1f) sin(bouncePhase) * (1.0f + (speedKmh / 120f) * 1.3f) else 0f
-        val size = minOf(w, h) * 0.64f
+        val size = minOf(w, h) * 0.58f
         val left = cx - size / 2f
-        val top = h * 0.64f - size / 2f + bounceY
+        val top = h * 0.68f - size / 2f + bounceY
         val carCy = top + size / 2f
         val s = size / 300f
 

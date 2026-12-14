@@ -2,12 +2,14 @@ package com.carui.tesla13
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -15,6 +17,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -38,6 +42,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.carui.tesla13.databinding.ActivityMainBinding
@@ -117,8 +122,18 @@ class MainActivity : AppCompatActivity(), LocationListener {
             if (intent == null) return
             val track = intent.getStringExtra("track")
             val artist = intent.getStringExtra("artist")
+            val album = intent.getStringExtra("album")
             if (!track.isNullOrBlank()) {
-                binding.tvMediaStatus.text = if (!artist.isNullOrBlank()) "$track — $artist" else track
+                binding.tvMediaTitle.text = track
+                binding.tvMediaStatus.text = when {
+                    !artist.isNullOrBlank() && !album.isNullOrBlank() -> "$artist · $album"
+                    !artist.isNullOrBlank() -> artist
+                    else -> getActiveMusicPreset().label
+                }
+            }
+            if (intent.hasExtra("playing")) {
+                val isPlaying = intent.getBooleanExtra("playing", false)
+                binding.btnMediaPlayPause.text = if (isPlaying) "⏸" else "▶"
             }
         }
     }
@@ -154,6 +169,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         refreshMapAndMusicButtons()
         refreshCustomShortcuts()
         refreshBrightnessAndVolume()
+        updateWifiAndBtStatus()
         checkLocationPermission()
     }
 
@@ -203,6 +219,38 @@ class MainActivity : AppCompatActivity(), LocationListener {
     override fun onResume() {
         super.onResume()
         enableImmersiveMode()
+        updateWifiAndBtStatus()
+    }
+
+    private fun updateWifiAndBtStatus() {
+        val activeTint = ColorStateList.valueOf(Color.parseColor("#E2E8F0"))
+        val inactiveTint = ColorStateList.valueOf(Color.parseColor("#475569"))
+
+        val wifiConnected = try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = cm.activeNetwork
+            val caps = if (network != null) cm.getNetworkCapabilities(network) else null
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        } catch (_: Exception) {
+            false
+        }
+        ImageViewCompat.setImageTintList(
+            binding.imgWifiStatus,
+            if (wifiConnected) activeTint else inactiveTint
+        )
+
+        val btEnabled = try {
+            val bm = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+            bm.adapter?.isEnabled == true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            false
+        }
+        ImageViewCompat.setImageTintList(
+            binding.imgBtStatus,
+            if (btEnabled) activeTint else inactiveTint
+        )
     }
 
     private fun enableImmersiveMode() {
@@ -228,7 +276,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun getActiveMapPreset(): AppPreset {
-        val savedId = prefs.getString("active_map_id", "google_maps")
+        val savedId = prefs.getString("active_map_id", "naviking")
         return mapPresets.find { it.id == savedId } ?: mapPresets.first()
     }
 
@@ -240,8 +288,9 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun refreshMapAndMusicButtons() {
         val activeMap = getActiveMapPreset()
         val activeMusic = getActiveMusicPreset()
-        binding.btnActiveMap.text = "📍 ${activeMap.label} ▼   🔍"
+        binding.btnActiveMap.text = "📍 ${activeMap.label} ▼"
         binding.btnActiveMusic.text = "${activeMusic.label} ▼"
+        binding.tvMediaTitle.text = "等待音樂播放"
         binding.tvMediaStatus.text = activeMusic.label
     }
 
@@ -440,7 +489,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
             binding.btnModeToggle.text = if (isDimMode) "☀ 恢復" else "🌙 夜間"
         }
 
-        // Top-Left Home & Split/Wide-Nav Toggle
         binding.btnChristmasToggle.setOnClickListener {
             val next = !isChristmasMode
             prefs.edit().putBoolean("christmas_mode", next).apply()
@@ -448,30 +496,30 @@ class MainActivity : AppCompatActivity(), LocationListener {
             Toast.makeText(this, if (next) "已切換為聖誕節風格 🎄" else "已恢復經典深色風格", Toast.LENGTH_SHORT).show()
         }
 
+        // Top-Left Home & Split/Wide-Nav Toggle (User-provided icons)
+        binding.dockHome.alpha = 1.0f
+        binding.dockSplitPage.alpha = 0.55f
+
         binding.dockHome.setOnClickListener {
             isSplitPageMode = false
             binding.leftPanel.visibility = View.VISIBLE
-            binding.dockHome.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-            binding.dockSplitPage.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            binding.dockHome.alpha = 1.0f
+            binding.dockSplitPage.alpha = 0.55f
             showAppDrawer(false)
         }
         binding.dockSplitPage.setOnClickListener {
             showAppDrawer(false)
             isSplitPageMode = !isSplitPageMode
             binding.leftPanel.visibility = if (isSplitPageMode) View.GONE else View.VISIBLE
-            binding.dockSplitPage.setTextColor(
-                ContextCompat.getColor(this, if (isSplitPageMode) R.color.tesla_blue else R.color.text_secondary)
-            )
-            binding.dockHome.setTextColor(
-                ContextCompat.getColor(this, if (isSplitPageMode) R.color.text_secondary else R.color.text_primary)
-            )
+            binding.dockSplitPage.alpha = if (isSplitPageMode) 1.0f else 0.55f
+            binding.dockHome.alpha = if (isSplitPageMode) 0.55f else 1.0f
         }
 
         // Bottom-Left Single Icon Triggers for Brightness & Volume Popups
         binding.btnDockBrightness.setOnClickListener { showStepControlPopup(it, isBrightness = true) }
         binding.btnDockVolume.setOnClickListener { showStepControlPopup(it, isBrightness = false) }
 
-        // Scrollable Bottom App Dock (up to 6 customizable apps + built-ins)
+        // Bottom Dock: 6 customizable app slots flush with map left edge
         setupCustomSlot(1, binding.slotCustom1)
         setupCustomSlot(2, binding.slotCustom2)
         setupCustomSlot(3, binding.slotCustom3)
@@ -479,8 +527,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         setupCustomSlot(5, binding.slotCustom5)
         setupCustomSlot(6, binding.slotCustom6)
 
-        binding.dockNav.setOnClickListener { binding.btnActiveMap.performClick() }
-        binding.dockMusic.setOnClickListener { binding.btnActiveMusic.performClick() }
+        // All Apps & Settings anchored bottom-right
         binding.dockApps.setOnClickListener {
             val isDrawerVisible = binding.appDrawerContainer.visibility == View.VISIBLE
             if (isDrawerVisible) showAppDrawer(false) else openAppDrawer(forSlotIndex = null)

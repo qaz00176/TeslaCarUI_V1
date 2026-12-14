@@ -52,12 +52,7 @@ class Cx5VehicleView @JvmOverloads constructor(
     var doorTrunkOpen: Boolean = false
         set(value) { field = value; invalidate() }
 
-    private var animFl = 0f
-    private var animFr = 0f
-    private var animRl = 0f
-    private var animRr = 0f
-    private var animTrunk = 0f
-
+    private var animDoors = 0f
     private var lanePhase = 0f
     private var bouncePhase = 0f
     private var santaProgress = 0f
@@ -72,13 +67,13 @@ class Cx5VehicleView @JvmOverloads constructor(
         var drift: Float
     )
 
-    private val snowflakes = List(28) {
+    private val snowflakes = List(26) {
         Snowflake(
             xFrac = Random.nextFloat(),
             yFrac = Random.nextFloat(),
-            speed = 0.08f + Random.nextFloat() * 0.14f,
-            radius = 2.0f + Random.nextFloat() * 3.5f,
-            alpha = 100 + Random.nextInt(140),
+            speed = 0.08f + Random.nextFloat() * 0.13f,
+            radius = 2.0f + Random.nextFloat() * 3.2f,
+            alpha = 95 + Random.nextInt(135),
             drift = (Random.nextFloat() - 0.5f) * 0.04f
         )
     }
@@ -86,11 +81,15 @@ class Cx5VehicleView @JvmOverloads constructor(
     private val parkedBmp: Bitmap by lazy {
         BitmapFactory.decodeResource(resources, R.drawable.cx5_parked)
     }
+    private val parkedOpenBmp: Bitmap by lazy {
+        BitmapFactory.decodeResource(resources, R.drawable.cx5_parked_open)
+    }
     private val drivingBmp: Bitmap by lazy {
         BitmapFactory.decodeResource(resources, R.drawable.cx5_driving)
     }
 
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val openBmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val laneBluePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
         style = Paint.Style.STROKE
@@ -103,27 +102,10 @@ class Cx5VehicleView @JvmOverloads constructor(
     private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val brakeGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val amberGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val amberCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FACC15")
-        style = Paint.Style.FILL
-    }
     private val blindSpotArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#FACC15")
         strokeWidth = 6f
         strokeCap = Paint.Cap.ROUND
-        style = Paint.Style.STROKE
-    }
-    private val doorPanelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#CC475569")
-        style = Paint.Style.FILL
-    }
-    private val doorStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#60A5FA")
-        strokeWidth = 2.4f
-        style = Paint.Style.STROKE
-    }
-    private val doorArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        strokeWidth = 2.6f
         style = Paint.Style.STROKE
     }
     private val calloutLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -133,20 +115,18 @@ class Cx5VehicleView @JvmOverloads constructor(
     }
     private val calloutTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#E2E8F0")
-        textSize = 21f
+        textSize = 20f
         isFakeBoldText = true
     }
     private val calloutSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#60A5FA")
-        textSize = 21f
+        textSize = 20f
         isFakeBoldText = true
     }
-    private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
+    private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val xmasBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#CCFACC15")
-        textSize = 18f
+        textSize = 17f
         isFakeBoldText = true
         textAlign = Paint.Align.CENTER
     }
@@ -163,7 +143,7 @@ class Cx5VehicleView @JvmOverloads constructor(
         style = Paint.Style.STROKE
     }
     private val santaTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 24f
+        textSize = 22f
         textAlign = Paint.Align.CENTER
     }
 
@@ -194,12 +174,10 @@ class Cx5VehicleView @JvmOverloads constructor(
         var needsMoreFrames = anySignal || christmasMode
 
         if (isParked) {
-            animFl = stepAnim(animFl, if (doorFlOpen) 1f else 0f)
-            animFr = stepAnim(animFr, if (doorFrOpen) 1f else 0f)
-            animRl = stepAnim(animRl, if (doorRlOpen) 1f else 0f)
-            animRr = stepAnim(animRr, if (doorRrOpen) 1f else 0f)
-            animTrunk = stepAnim(animTrunk, if (doorTrunkOpen) 1f else 0f)
-            if (isDoorAnimating()) needsMoreFrames = true
+            val targetDoors = if (areAnyDoorsOpen()) 1f else 0f
+            val next = animDoors + (targetDoors - animDoors) * 0.20f
+            animDoors = if (kotlin.math.abs(targetDoors - next) < 0.01f) targetDoors else next
+            if (animDoors != targetDoors) needsMoreFrames = true
 
             drawTeslaParked3QuarterCx5(canvas, w, h, blinkPhaseOn)
         } else {
@@ -223,7 +201,6 @@ class Cx5VehicleView @JvmOverloads constructor(
     private fun drawSnowfallOverlay(canvas: Canvas, w: Float, h: Float, dt: Float) {
         val now = System.currentTimeMillis()
 
-        // 1. Top Christmas Pine Garland & Twinkling Fairy Lights
         val loops = 5
         val segW = w / loops
         val garlandPath = Path()
@@ -262,10 +239,9 @@ class Cx5VehicleView @JvmOverloads constructor(
             canvas.drawCircle(bx, by + 4f, 4.2f, bulbCorePaint)
         }
 
-        // 2. Santa & Reindeer Sleigh Flying Across the Top Sky Strip
         santaProgress = (santaProgress + 0.11f * dt) % 1.35f
         val sx = -60f + santaProgress * (w + 120f)
-        val sy = 46f + sin(santaProgress * 12f) * 5f
+        val sy = 44f + sin(santaProgress * 12f) * 4f
 
         santaTrailPaint.shader = LinearGradient(
             sx - 95f, sy, sx - 10f, sy,
@@ -274,44 +250,39 @@ class Cx5VehicleView @JvmOverloads constructor(
         canvas.drawLine(sx - 95f, sy - 4f, sx - 12f, sy - 4f, santaTrailPaint)
         canvas.drawText("🛷🎅  🦌🦌", sx, sy, santaTextPaint)
 
-        // 3. Gentle Falling Snowflakes
         for (flake in snowflakes) {
             flake.yFrac = (flake.yFrac + flake.speed * dt) % 1f
             flake.xFrac = (flake.xFrac + flake.drift * dt + 1f) % 1f
             snowPaint.color = Color.argb(flake.alpha, 240, 248, 255)
             canvas.drawCircle(flake.xFrac * w, flake.yFrac * h, flake.radius, snowPaint)
         }
-        canvas.drawText("❄ Merry Christmas ❄", w * 0.5f, h - 10f, xmasBadgePaint)
+        canvas.drawText("❄ Merry Christmas ❄", w * 0.5f, h - 8f, xmasBadgePaint)
     }
 
-    private fun stepAnim(current: Float, target: Float): Float {
-        val next = current + (target - current) * 0.18f
-        return if (kotlin.math.abs(target - next) < 0.01f) target else next
-    }
-
-    private fun isDoorAnimating(): Boolean {
-        return (animFl != (if (doorFlOpen) 1f else 0f)) ||
-            (animFr != (if (doorFrOpen) 1f else 0f)) ||
-            (animRl != (if (doorRlOpen) 1f else 0f)) ||
-            (animRr != (if (doorRrOpen) 1f else 0f)) ||
-            (animTrunk != (if (doorTrunkOpen) 1f else 0f))
-    }
-
-    private fun drawAmberCorner(canvas: Canvas, x: Float, y: Float, radius: Float = 20f) {
+    /**
+     * 純光暈黃點方向燈（無中間實心圓點）
+     */
+    private fun drawAmberGlowOnly(canvas: Canvas, x: Float, y: Float, radius: Float = 24f) {
         amberGlowPaint.shader = RadialGradient(
             x, y, radius,
-            Color.parseColor("#E6FACC15"),
-            Color.TRANSPARENT,
+            intArrayOf(
+                Color.parseColor("#F5FACC15"),
+                Color.parseColor("#88F59E0B"),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0.0f, 0.42f, 1.0f),
             Shader.TileMode.CLAMP
         )
         canvas.drawCircle(x, y, radius, amberGlowPaint)
-        canvas.drawCircle(x, y, radius * 0.22f, amberCorePaint)
     }
 
+    /**
+     * P 檔停車狀態：真實 3D 閉門／開門 CX-5 平滑切換 + 純光暈方向燈
+     */
     private fun drawTeslaParked3QuarterCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
-        val size = minOf(w, h) * 0.72f
+        val size = minOf(w, h) * 0.80f
         val left = (w - size) / 2f
-        val top = (h - size) * 0.80f
+        val top = (h - size) * 0.72f
         val cx = left + size / 2f
         val cy = top + size / 2f
         val s = size / 300f
@@ -356,37 +327,41 @@ class Cx5VehicleView @JvmOverloads constructor(
             canvas.drawPath(lBeam, beamPaint)
         }
 
-        drawFarSideDoor(canvas, cx - 44f * s, cy - 44f * s, animFr, 34f * s, s)
-        drawFarSideDoor(canvas, cx + 10f * s, cy - 56f * s, animRr, 32f * s, s)
-        drawParkedTailgate(canvas, cx + 104f * s, cy - 54f * s, animTrunk, s)
+        // Smoothly cross-fade between actual closed-door 3D CX-5 and actual 5-door-open 3D CX-5
+        val dstRect = RectF(left, top, left + size, top + size)
+        if (animDoors < 0.99f) {
+            bmpPaint.alpha = ((1f - animDoors) * 255f).toInt().coerceIn(0, 255)
+            canvas.drawBitmap(parkedBmp, null, dstRect, bmpPaint)
+            bmpPaint.alpha = 255
+        }
+        if (animDoors > 0.01f) {
+            openBmpPaint.alpha = (animDoors * 255f).toInt().coerceIn(0, 255)
+            canvas.drawBitmap(parkedOpenBmp, null, dstRect, openBmpPaint)
+        }
 
-        canvas.drawBitmap(parkedBmp, null, RectF(left, top, left + size, top + size), bmpPaint)
-
-        drawNearSideDoor(canvas, cx + 16f * s, cy + 4f * s, animFl, 44f * s, 32f * s, s)
-        drawNearSideDoor(canvas, cx + 58f * s, cy - 10f * s, animRl, 40f * s, 30f * s, s)
-
+        // Minimalist Tesla-style callout lines
         val doorsOpen = areAnyDoorsOpen()
-        calloutLinePaint.alpha = if (doorsOpen) 255 else 180
-        calloutTextPaint.alpha = if (doorsOpen) 255 else 180
+        calloutLinePaint.alpha = if (doorsOpen) 255 else 175
+        calloutTextPaint.alpha = if (doorsOpen) 255 else 175
         calloutSubPaint.color = Color.parseColor(if (christmasMode) "#FACC15" else "#60A5FA")
 
-        val doorAnchorX = cx + 32f * s
-        val doorAnchorY = cy - 14f * s
-        val doorTopY = (top + 18f * s).coerceAtLeast(18f)
-        canvas.drawLine(doorAnchorX, doorAnchorY, doorAnchorX, doorTopY + 10f, calloutLinePaint)
+        val doorAnchorX = cx + 28f * s
+        val doorAnchorY = cy - 16f * s
+        val doorTopY = (top + 6f * s).coerceAtLeast(12f)
+        canvas.drawLine(doorAnchorX, doorAnchorY, doorAnchorX, doorTopY + 8f, calloutLinePaint)
         calloutTextPaint.textAlign = Paint.Align.CENTER
         calloutSubPaint.textAlign = Paint.Align.CENTER
         canvas.drawText(
-            if (doorsOpen) "車門開啟" else "車門關閉",
+            if (doorsOpen) "車門已開啟" else "車門已上鎖",
             doorAnchorX,
             doorTopY,
             if (doorsOpen) calloutSubPaint else calloutTextPaint
         )
 
-        val trunkAnchorX = cx + 108f * s
+        val trunkAnchorX = cx + 106f * s
         val trunkAnchorY = cy - 42f * s
-        val trunkTopY = (top + 38f * s).coerceAtLeast(38f)
-        canvas.drawLine(trunkAnchorX, trunkAnchorY, trunkAnchorX, trunkTopY + 10f, calloutLinePaint)
+        val trunkTopY = (top + 26f * s).coerceAtLeast(26f)
+        canvas.drawLine(trunkAnchorX, trunkAnchorY, trunkAnchorX, trunkTopY + 8f, calloutLinePaint)
         canvas.drawText(
             if (doorTrunkOpen) "尾門開啟" else "尾門",
             trunkAnchorX,
@@ -402,91 +377,20 @@ class Cx5VehicleView @JvmOverloads constructor(
             canvas.drawCircle(cx + 115f * s, cy - 38f * s, 22f * s, brakeGlowPaint)
         }
 
+        // Halo-only amber turn signals (no solid yellow center dot)
         if (blinkOn && (turnRightOn || hazardOn)) {
-            drawAmberCorner(canvas, cx - 114f * s, cy + 14f * s, 18f * s)
+            drawAmberGlowOnly(canvas, cx - 114f * s, cy + 14f * s, 22f * s)
         }
         if (blinkOn && (turnLeftOn || hazardOn)) {
-            drawAmberCorner(canvas, cx - 42f * s, cy + 34f * s, 20f * s)
-            drawAmberCorner(canvas, cx + 34f * s, cy - 14f * s, 11f * s)
-            drawAmberCorner(canvas, cx + 115f * s, cy - 38f * s, 18f * s)
+            drawAmberGlowOnly(canvas, cx - 42f * s, cy + 34f * s, 24f * s)
+            drawAmberGlowOnly(canvas, cx + 34f * s, cy - 14f * s, 14f * s)
+            drawAmberGlowOnly(canvas, cx + 115f * s, cy - 38f * s, 22f * s)
         }
     }
 
-    private fun drawNearSideDoor(
-        canvas: Canvas,
-        hx: Float,
-        hy: Float,
-        openAmt: Float,
-        doorLen: Float,
-        doorH: Float,
-        s: Float
-    ) {
-        if (openAmt <= 0.01f) return
-        val swingX = -doorLen * (0.25f + 0.65f * openAmt)
-        val swingY = doorLen * (0.35f * openAmt)
-
-        doorArcPaint.color = Color.argb((170 * openAmt).toInt(), 96, 165, 250)
-        val arcRect = RectF(hx - doorLen, hy - doorLen * 0.25f, hx + doorLen * 0.4f, hy + doorLen * 0.85f)
-        canvas.drawArc(arcRect, 110f, 75f * openAmt, false, doorArcPaint)
-
-        val p = Path().apply {
-            moveTo(hx, hy - doorH * 0.65f)
-            lineTo(hx + swingX, hy + swingY - doorH * 0.55f)
-            lineTo(hx + swingX, hy + swingY + doorH * 0.35f)
-            lineTo(hx, hy + doorH * 0.35f)
-            close()
-        }
-        doorPanelPaint.alpha = (210 * openAmt).toInt()
-        doorStrokePaint.alpha = (240 * openAmt).toInt()
-        canvas.drawPath(p, doorPanelPaint)
-        canvas.drawPath(p, doorStrokePaint)
-    }
-
-    private fun drawFarSideDoor(
-        canvas: Canvas,
-        hx: Float,
-        hy: Float,
-        openAmt: Float,
-        doorLen: Float,
-        s: Float
-    ) {
-        if (openAmt <= 0.01f) return
-        val dx = -doorLen * 0.72f * openAmt
-        val dy = -doorLen * 0.48f * openAmt
-        val p = Path().apply {
-            moveTo(hx, hy)
-            lineTo(hx + dx, hy + dy)
-            lineTo(hx + dx + 14f * s, hy + dy - 6f * s)
-            lineTo(hx + 16f * s, hy - 4f * s)
-            close()
-        }
-        doorPanelPaint.alpha = (180 * openAmt).toInt()
-        doorStrokePaint.alpha = (220 * openAmt).toInt()
-        canvas.drawPath(p, doorPanelPaint)
-        canvas.drawPath(p, doorStrokePaint)
-    }
-
-    private fun drawParkedTailgate(canvas: Canvas, hx: Float, hy: Float, openAmt: Float, s: Float) {
-        if (openAmt <= 0.01f) return
-        doorArcPaint.color = Color.argb((170 * openAmt).toInt(), 96, 165, 250)
-        val arcRect = RectF(hx - 24f * s, hy - 34f * s, hx + 34f * s, hy + 24f * s)
-        canvas.drawArc(arcRect, -70f, 80f * openAmt, false, doorArcPaint)
-
-        val liftY = -28f * s * openAmt
-        val liftX = 24f * s * openAmt
-        val p = Path().apply {
-            moveTo(hx - 12f * s, hy)
-            lineTo(hx + liftX - 6f * s, hy + liftY)
-            lineTo(hx + liftX + 18f * s, hy + liftY + 8f * s)
-            lineTo(hx + 10f * s, hy + 12f * s)
-            close()
-        }
-        doorPanelPaint.alpha = (200 * openAmt).toInt()
-        doorStrokePaint.alpha = (240 * openAmt).toInt()
-        canvas.drawPath(p, doorPanelPaint)
-        canvas.drawPath(p, doorStrokePaint)
-    }
-
+    /**
+     * 行進間狀態：Tesla 正後方高視角 + 對稱車道線 + 純光暈方向燈與盲點弧線
+     */
     private fun drawTeslaDrivingRearCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
         val horizonY = h * 0.30f
         val bottomY = h * 0.98f
@@ -598,14 +502,14 @@ class Cx5VehicleView @JvmOverloads constructor(
         if (blinkOn && (turnLeftOn || hazardOn)) {
             val arcRect = RectF(cx - 122f * s, carCy - 22f * s, cx - 50f * s, carCy + 66f * s)
             canvas.drawArc(arcRect, 115f, 130f, false, blindSpotArcPaint)
-            drawAmberCorner(canvas, cx - 64f * s, carCy + 10f * s, 18f * s)
-            drawAmberCorner(canvas, cx - 68f * s, carCy - 48f * s, 11f * s)
+            drawAmberGlowOnly(canvas, cx - 64f * s, carCy + 10f * s, 22f * s)
+            drawAmberGlowOnly(canvas, cx - 68f * s, carCy - 48f * s, 14f * s)
         }
         if (blinkOn && (turnRightOn || hazardOn)) {
             val arcRect = RectF(cx + 50f * s, carCy - 22f * s, cx + 122f * s, carCy + 66f * s)
             canvas.drawArc(arcRect, -65f, 130f, false, blindSpotArcPaint)
-            drawAmberCorner(canvas, cx + 64f * s, carCy + 10f * s, 18f * s)
-            drawAmberCorner(canvas, cx + 68f * s, carCy - 48f * s, 11f * s)
+            drawAmberGlowOnly(canvas, cx + 64f * s, carCy + 10f * s, 22f * s)
+            drawAmberGlowOnly(canvas, cx + 68f * s, carCy - 48f * s, 14f * s)
         }
     }
 }

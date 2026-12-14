@@ -20,8 +20,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
-import android.text.Editable
-import android.text.TextWatcher
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -68,9 +69,10 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     private var isDimMode = false
     private var isSplitPageMode = false
-    private var gpsUpdatesActive = false
+    private var isChristmasMode = false
     private var brightnessPct = 80
     private var volumePct = 60
+    private var lastSpeedKmh = 0f
     private var installedApps: List<AppEntry> = emptyList()
     private var pendingCustomSlotIndex: Int? = null
 
@@ -127,8 +129,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
         val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (granted) {
-            binding.tvGpsStatus.text = getString(R.string.gps_searching)
-            binding.tvGpsStatus.setTextColor(ContextCompat.getColor(this, R.color.status_amber))
             startGpsUpdates()
         } else {
             binding.tvGpsStatus.text = getString(R.string.gps_no_perm)
@@ -144,19 +144,16 @@ class MainActivity : AppCompatActivity(), LocationListener {
         prefs = getSharedPreferences("tesla_car_ui_prefs", Context.MODE_PRIVATE)
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        isDimMode = prefs.getBoolean("night_mode", false)
 
         setupCanbusReceiver()
         enableImmersiveMode()
         setupDateDisplay()
         loadInstalledApps()
         setupButtons()
+        applyChristmasTheme(prefs.getBoolean("christmas_mode", false))
         refreshMapAndMusicButtons()
         refreshCustomShortcuts()
         refreshBrightnessAndVolume()
-        updateNightModeButton()
-        updateVehicleControlButtons()
-        updateTurnSignalButtons()
         checkLocationPermission()
     }
 
@@ -172,16 +169,10 @@ class MainActivity : AppCompatActivity(), LocationListener {
             state.turnLeftOn?.let { binding.cx5VehicleView.turnLeftOn = it }
             state.turnRightOn?.let { binding.cx5VehicleView.turnRightOn = it }
             state.hazardOn?.let { binding.cx5VehicleView.hazardOn = it }
-            state.acLeftTemp?.let { rawTemperature ->
-                val temperature = rawTemperature.trim().let {
-                    if (it.contains("°")) it else "$it°"
-                }
-                binding.tvCanbusAc.text = "MAZDA CX-5  ·  A/C $temperature"
-                binding.tvDockAcTemp.text = "A/C  $temperature"
+            state.acLeftTemp?.let {
+                binding.tvCanbusAc.text = "CX-5 • 空調 $it"
+                binding.tvDockAcTemp.text = "❄ $it"
             }
-            updateTurnSignalButtons()
-            updateVehicleControlButtons()
-            binding.cx5VehicleView.invalidate()
         }
     }
 
@@ -201,34 +192,17 @@ class MainActivity : AppCompatActivity(), LocationListener {
             registerReceiver(canbusReceiver, canFilter)
             registerReceiver(mediaMetadataReceiver, mediaFilter)
         }
-
-        val hasLocationPermission = ContextCompat.checkSelfPermission(
-            this, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
-            this, Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (hasLocationPermission) startGpsUpdates()
     }
 
     override fun onStop() {
-        if (gpsUpdatesActive) {
-            locationManager.removeUpdates(this)
-            gpsUpdatesActive = false
-        }
+        super.onStop()
         unregisterReceiver(canbusReceiver)
         unregisterReceiver(mediaMetadataReceiver)
-        super.onStop()
     }
 
     override fun onResume() {
         super.onResume()
         enableImmersiveMode()
-        val hasLocationPermission = ContextCompat.checkSelfPermission(
-            this, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
-            this, Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (hasLocationPermission) startGpsUpdates()
     }
 
     private fun enableImmersiveMode() {
@@ -266,52 +240,22 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun refreshMapAndMusicButtons() {
         val activeMap = getActiveMapPreset()
         val activeMusic = getActiveMusicPreset()
-        binding.btnActiveMap.text = "NAVIGATION  ·  ${activeMap.label.uppercase(Locale.getDefault())}  ⌄"
-        binding.btnActiveMusic.text = "MUSIC  ·  ${activeMusic.label.uppercase(Locale.getDefault())}  ⌄"
-        if (binding.tvMediaStatus.text.isNullOrBlank()) {
-            binding.tvMediaStatus.text = "No media playing"
-        }
+        binding.btnActiveMap.text = "📍 ${activeMap.label} ▼   🔍"
+        binding.btnActiveMusic.text = "${activeMusic.label} ▼"
+        binding.tvMediaStatus.text = activeMusic.label
     }
 
     private fun updateTurnSignalButtons() {
-        val vehicle = binding.cx5VehicleView
-        val amber = ContextCompat.getColor(this, R.color.status_amber)
-        val muted = ContextCompat.getColor(this, R.color.text_muted)
-        val red = ContextCompat.getColor(this, R.color.status_red)
-        binding.btnTurnLeft.setTextColor(if (vehicle.turnLeftOn || vehicle.hazardOn) amber else muted)
-        binding.btnTurnRight.setTextColor(if (vehicle.turnRightOn || vehicle.hazardOn) amber else muted)
-        binding.btnHazard.setTextColor(if (vehicle.hazardOn) red else muted)
-    }
-
-    private fun updateVehicleControlButtons() {
-        val vehicle = binding.cx5VehicleView
-        val active = ContextCompat.getColor(this, R.color.tesla_blue)
-        val muted = ContextCompat.getColor(this, R.color.text_secondary)
-        val alert = ContextCompat.getColor(this, R.color.status_red)
-
-        val anyDoorOpen = vehicle.areAnyDoorsOpen()
-        binding.btnDoorsToggle.text = if (anyDoorOpen) "DOORS OPEN" else "DOORS"
-        binding.btnDoorsToggle.setTextColor(if (anyDoorOpen) active else muted)
-
-        binding.btnHeadlightToggle.text = if (vehicle.headlightsOn) "LIGHTS VIEW · ON" else "LIGHTS VIEW"
-        binding.btnHeadlightToggle.setTextColor(if (vehicle.headlightsOn) active else muted)
-
-        binding.btnBrakeTest.text = if (vehicle.brakeLightsOn) "BRAKE VIEW · ON" else "BRAKE VIEW"
-        binding.btnBrakeTest.setTextColor(if (vehicle.brakeLightsOn) alert else muted)
-    }
-
-    private fun updateNightModeButton() {
-        binding.btnModeToggle.text = if (isDimMode) "NIGHT ON" else "NIGHT"
-        binding.btnModeToggle.setTextColor(
-            ContextCompat.getColor(this, if (isDimMode) R.color.tesla_blue else R.color.text_secondary)
+        val v = binding.cx5VehicleView
+        binding.btnTurnLeft.setTextColor(
+            ContextCompat.getColor(this, if (v.turnLeftOn || v.hazardOn) R.color.status_amber else R.color.text_secondary)
         )
-    }
-
-    private fun toggleNightMode() {
-        isDimMode = !isDimMode
-        prefs.edit().putBoolean("night_mode", isDimMode).apply()
-        updateNightModeButton()
-        applyBrightness(brightnessPct)
+        binding.btnTurnRight.setTextColor(
+            ContextCompat.getColor(this, if (v.turnRightOn || v.hazardOn) R.color.status_amber else R.color.text_secondary)
+        )
+        binding.btnHazard.setTextColor(
+            ContextCompat.getColor(this, if (v.hazardOn) R.color.status_red else R.color.text_secondary)
+        )
     }
 
     private fun showSwitcherPopup(
@@ -360,7 +304,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         val btnPlus = popupView.findViewById<TextView>(R.id.btnPopupPlus)
 
         fun refreshLabel() {
-            tvValue.text = if (isBrightness) "☼  $brightnessPct%" else "VOL  $volumePct%"
+            tvValue.text = if (isBrightness) "☀ $brightnessPct%" else "🔊 $volumePct%"
         }
         refreshLabel()
 
@@ -398,43 +342,58 @@ class MainActivity : AppCompatActivity(), LocationListener {
         popupWindow.showAtLocation(anchor, Gravity.NO_GRAVITY, xOffset, yOffset)
     }
 
+    private fun updateGearIndicator(parked: Boolean) {
+        val text = "P  R  N  D"
+        val ss = SpannableString(text)
+        val muted = Color.parseColor("#475569")
+        val activeColor = if (isChristmasMode) Color.parseColor("#FACC15") else Color.WHITE
+        ss.setSpan(ForegroundColorSpan(muted), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (parked) {
+            ss.setSpan(ForegroundColorSpan(activeColor), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        } else {
+            ss.setSpan(ForegroundColorSpan(activeColor), text.length - 1, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        binding.tvGearIndicator.text = ss
+    }
+
     private fun setupButtons() {
+        binding.tvGearIndicator.setOnClickListener {
+            val nextParked = !binding.cx5VehicleView.isParked
+            binding.cx5VehicleView.isParked = nextParked
+            binding.cx5VehicleView.speedKmh = if (nextParked) 0f else 68f
+            binding.tvSpeedValue.text = if (nextParked) "0" else "68"
+            updateGearIndicator(nextParked)
+        }
+
         binding.btnTurnLeft.setOnClickListener {
-            val vehicle = binding.cx5VehicleView
-            val enable = !vehicle.turnLeftOn || vehicle.hazardOn
-            vehicle.turnLeftOn = enable
-            vehicle.turnRightOn = false
-            vehicle.hazardOn = false
+            binding.cx5VehicleView.turnLeftOn = !binding.cx5VehicleView.turnLeftOn
+            if (binding.cx5VehicleView.turnLeftOn) binding.cx5VehicleView.turnRightOn = false
             updateTurnSignalButtons()
         }
         binding.btnTurnRight.setOnClickListener {
-            val vehicle = binding.cx5VehicleView
-            val enable = !vehicle.turnRightOn || vehicle.hazardOn
-            vehicle.turnRightOn = enable
-            vehicle.turnLeftOn = false
-            vehicle.hazardOn = false
+            binding.cx5VehicleView.turnRightOn = !binding.cx5VehicleView.turnRightOn
+            if (binding.cx5VehicleView.turnRightOn) binding.cx5VehicleView.turnLeftOn = false
             updateTurnSignalButtons()
         }
         binding.btnHazard.setOnClickListener {
-            val vehicle = binding.cx5VehicleView
-            vehicle.hazardOn = !vehicle.hazardOn
-            if (vehicle.hazardOn) {
-                vehicle.turnLeftOn = false
-                vehicle.turnRightOn = false
-            }
+            binding.cx5VehicleView.hazardOn = !binding.cx5VehicleView.hazardOn
             updateTurnSignalButtons()
         }
 
-        // These three controls preview visual states only; the actual vehicle is read from CAN bus.
         binding.btnDoorsToggle.setOnClickListener {
-            val vehicle = binding.cx5VehicleView
-            if (!vehicle.isParked) {
-                Toast.makeText(this, "請停車後再切換車門示意", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+            if (!binding.cx5VehicleView.isParked) {
+                binding.cx5VehicleView.isParked = true
+                updateGearIndicator(true)
             }
-            vehicle.setAllDoorsOpen(!vehicle.areAnyDoorsOpen())
-            updateVehicleControlButtons()
+            val nextOpen = !binding.cx5VehicleView.areAnyDoorsOpen()
+            binding.cx5VehicleView.setAllDoorsOpen(nextOpen)
+            binding.btnDoorsToggle.text = if (nextOpen) "🚗 關門" else "🚗 五門"
         }
+
+        binding.btnMapRecenter.setOnClickListener { binding.btnActiveMap.performClick() }
+        binding.btnMapZoomIn.setOnClickListener { binding.btnActiveMap.performClick() }
+        binding.btnMapZoomOut.setOnClickListener { binding.btnActiveMap.performClick() }
+
         binding.btnActiveMap.setOnClickListener {
             launchPresetSmart(getActiveMapPreset())
         }
@@ -442,7 +401,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
             showSwitcherPopup(view, mapPresets, getActiveMapPreset().id) { chosen ->
                 prefs.edit().putString("active_map_id", chosen.id).apply()
                 refreshMapAndMusicButtons()
-                Toast.makeText(this, "地圖已切換：${chosen.label}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已切換預設地圖為 ${chosen.label}", Toast.LENGTH_SHORT).show()
             }
             true
         }
@@ -454,7 +413,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
             showSwitcherPopup(view, musicPresets, getActiveMusicPreset().id) { chosen ->
                 prefs.edit().putString("active_music_id", chosen.id).apply()
                 refreshMapAndMusicButtons()
-                Toast.makeText(this, "音樂 App 已切換：${chosen.label}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已切換預設音樂為 ${chosen.label}", Toast.LENGTH_SHORT).show()
             }
             true
         }
@@ -464,20 +423,34 @@ class MainActivity : AppCompatActivity(), LocationListener {
         binding.btnMediaNext.setOnClickListener { sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
 
         binding.btnHeadlightToggle.setOnClickListener {
-            binding.cx5VehicleView.headlightsOn = !binding.cx5VehicleView.headlightsOn
-            updateVehicleControlButtons()
+            val next = !binding.cx5VehicleView.headlightsOn
+            binding.cx5VehicleView.headlightsOn = next
+            binding.btnHeadlightToggle.text = if (next) "💡 大燈" else "💡 關"
         }
         binding.btnBrakeTest.setOnClickListener {
-            binding.cx5VehicleView.brakeLightsOn = !binding.cx5VehicleView.brakeLightsOn
-            updateVehicleControlButtons()
+            val next = !binding.cx5VehicleView.brakeLightsOn
+            binding.cx5VehicleView.brakeLightsOn = next
+            binding.btnBrakeTest.setTextColor(
+                ContextCompat.getColor(this, if (next) R.color.status_red else R.color.text_primary)
+            )
         }
-        binding.btnModeToggle.setOnClickListener { toggleNightMode() }
+        binding.btnModeToggle.setOnClickListener {
+            isDimMode = !isDimMode
+            binding.rootContainer.alpha = if (isDimMode) 0.72f else 1.0f
+            binding.btnModeToggle.text = if (isDimMode) "☀ 恢復" else "🌙 夜間"
+        }
+
+        // Top-Left Home & Split/Wide-Nav Toggle
+        binding.btnChristmasToggle.setOnClickListener {
+            val next = !isChristmasMode
+            prefs.edit().putBoolean("christmas_mode", next).apply()
+            applyChristmasTheme(next)
+            Toast.makeText(this, if (next) "已切換為聖誕節風格 🎄" else "已恢復經典深色風格", Toast.LENGTH_SHORT).show()
+        }
 
         binding.dockHome.setOnClickListener {
             isSplitPageMode = false
             binding.leftPanel.visibility = View.VISIBLE
-            binding.dockHome.setBackgroundResource(R.drawable.bg_pill_blue)
-            binding.dockSplitPage.setBackgroundResource(android.R.color.transparent)
             binding.dockHome.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             binding.dockSplitPage.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             showAppDrawer(false)
@@ -486,23 +459,19 @@ class MainActivity : AppCompatActivity(), LocationListener {
             showAppDrawer(false)
             isSplitPageMode = !isSplitPageMode
             binding.leftPanel.visibility = if (isSplitPageMode) View.GONE else View.VISIBLE
-            binding.dockSplitPage.setBackgroundResource(
-                if (isSplitPageMode) R.drawable.bg_pill_blue else android.R.color.transparent
-            )
-            binding.dockHome.setBackgroundResource(
-                if (isSplitPageMode) android.R.color.transparent else R.drawable.bg_pill_blue
-            )
             binding.dockSplitPage.setTextColor(
-                ContextCompat.getColor(this, if (isSplitPageMode) R.color.text_primary else R.color.text_secondary)
+                ContextCompat.getColor(this, if (isSplitPageMode) R.color.tesla_blue else R.color.text_secondary)
             )
             binding.dockHome.setTextColor(
                 ContextCompat.getColor(this, if (isSplitPageMode) R.color.text_secondary else R.color.text_primary)
             )
         }
 
+        // Bottom-Left Single Icon Triggers for Brightness & Volume Popups
         binding.btnDockBrightness.setOnClickListener { showStepControlPopup(it, isBrightness = true) }
         binding.btnDockVolume.setOnClickListener { showStepControlPopup(it, isBrightness = false) }
 
+        // Scrollable Bottom App Dock (up to 6 customizable apps + built-ins)
         setupCustomSlot(1, binding.slotCustom1)
         setupCustomSlot(2, binding.slotCustom2)
         setupCustomSlot(3, binding.slotCustom3)
@@ -548,12 +517,12 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     private fun applyBrightness(pct: Int) {
         val lp = window.attributes
-        val effectivePct = if (isDimMode) (pct * 0.58f).roundToInt() else pct
-        lp.screenBrightness = (effectivePct / 100f).coerceIn(0.05f, 1.0f)
+        lp.screenBrightness = (pct / 100f).coerceIn(0.05f, 1.0f)
         window.attributes = lp
+        binding.rootContainer.alpha = (0.35f + (pct / 100f) * 0.65f).coerceIn(0.35f, 1.0f)
 
         if (Settings.System.canWrite(this)) {
-            val sysVal = ((effectivePct / 100f) * 255).roundToInt().coerceIn(12, 255)
+            val sysVal = ((pct / 100f) * 255).roundToInt().coerceIn(12, 255)
             Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, sysVal)
         }
     }
@@ -565,6 +534,27 @@ class MainActivity : AppCompatActivity(), LocationListener {
         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, AudioManager.FLAG_SHOW_UI)
     }
 
+    private fun applyChristmasTheme(enabled: Boolean) {
+        isChristmasMode = enabled
+        binding.cx5VehicleView.christmasMode = enabled
+        binding.topStatusBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.leftPanel.setBackgroundColor(Color.TRANSPARENT)
+        binding.bottomDock.setBackgroundColor(Color.TRANSPARENT)
+        updateGearIndicator(binding.cx5VehicleView.isParked)
+        if (enabled) {
+            binding.rootContainer.setBackgroundColor(Color.parseColor("#140C10"))
+            binding.btnChristmasToggle.setBackgroundResource(R.drawable.bg_pill_blue)
+            binding.tvGearIndicator.setTextColor(Color.parseColor("#FACC15"))
+            binding.tvCanbusAc.text = "🎄 MAZDA CX-5"
+            binding.tvCanbusAc.setTextColor(Color.parseColor("#FACC15"))
+        } else {
+            binding.rootContainer.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_root))
+            binding.btnChristmasToggle.setBackgroundResource(R.drawable.bg_pill_button)
+            binding.tvGearIndicator.setTextColor(ContextCompat.getColor(this, R.color.tesla_blue))
+            binding.tvCanbusAc.text = "MAZDA CX-5"
+            binding.tvCanbusAc.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        }
+    }
 
     private fun setupCustomSlot(slotIndex: Int, slotView: View) {
         slotView.setOnClickListener {
@@ -611,7 +601,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
         } else {
             getString(R.string.apps_title)
         }
-        binding.etAppSearch.setText("")
         showAppDrawer(true)
     }
 
@@ -684,7 +673,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
             .sortedBy { it.label.lowercase(Locale.getDefault()) }
 
         binding.rvApps.layoutManager = GridLayoutManager(this, 5)
-        val adapter = AppAdapter(installedApps) { app ->
+        binding.rvApps.adapter = AppAdapter(installedApps) { app ->
             val slot = pendingCustomSlotIndex
             if (slot != null) {
                 prefs.edit()
@@ -697,30 +686,16 @@ class MainActivity : AppCompatActivity(), LocationListener {
             } else {
                 val launchIntent = packageManager.getLaunchIntentForPackage(app.packageName)
                 if (launchIntent != null) {
-                    showAppDrawer(false)
                     startActivity(launchIntent)
                 }
             }
         }
-        binding.rvApps.adapter = adapter
-        binding.etAppSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val query = s?.toString()?.trim().orEmpty()
-                adapter.submitItems(
-                    if (query.isEmpty()) installedApps
-                    else installedApps.filter { it.label.contains(query, ignoreCase = true) }
-                )
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
     }
 
     private fun checkLocationPermission() {
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED) {
-            binding.tvGpsStatus.text = getString(R.string.gps_searching)
+        if (fine == PackageManager.PERMISSION_GRANTED) {
+            startGpsUpdates()
         } else {
             locationPermissionLauncher.launch(
                 arrayOf(
@@ -733,22 +708,12 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     @SuppressLint("MissingPermission")
     private fun startGpsUpdates() {
-        if (gpsUpdatesActive) return
-        var requested = false
-        try {
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 600L, 1f, this)
-                requested = true
-            }
-            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this)
-                requested = true
-            }
-        } catch (_: SecurityException) {
-            binding.tvGpsStatus.text = getString(R.string.gps_no_perm)
-            binding.tvGpsStatus.setTextColor(ContextCompat.getColor(this, R.color.status_red))
+        if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 600L, 1f, this)
         }
-        gpsUpdatesActive = requested
+        if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+            locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this)
+        }
     }
 
     override fun onLocationChanged(location: Location) {
@@ -760,23 +725,19 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
         val parkedNow = speedKmh < 1
         binding.cx5VehicleView.isParked = parkedNow
-        binding.tvGearIndicator.text = if (parkedNow) "STOPPED" else "MOVING"
-        binding.tvGearIndicator.setTextColor(
-            ContextCompat.getColor(this, if (parkedNow) R.color.tesla_blue else R.color.status_green)
-        )
+        updateGearIndicator(parkedNow)
         binding.cx5VehicleView.speedKmh = speedKmhFloat
+
+        val isDecelerating = (lastSpeedKmh - speedKmhFloat) > 2.5f
+        binding.cx5VehicleView.brakeLightsOn = isDecelerating || parkedNow
+        lastSpeedKmh = speedKmhFloat
         binding.cx5VehicleView.invalidate()
     }
 
     private class AppAdapter(
-        private var items: List<AppEntry>,
+        private val items: List<AppEntry>,
         private val onClick: (AppEntry) -> Unit
     ) : RecyclerView.Adapter<AppAdapter.ViewHolder>() {
-
-        fun submitItems(newItems: List<AppEntry>) {
-            items = newItems
-            notifyDataSetChanged()
-        }
 
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val icon: ImageView = view.findViewById(R.id.imgAppIcon)

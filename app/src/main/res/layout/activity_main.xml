@@ -77,6 +77,19 @@
             android:layout_weight="1" />
 
         <TextView
+            android:id="@+id/btnChristmasToggle"
+            android:layout_width="40dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_pill_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="🎄"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <TextView
             android:id="@+id/tvCanbusAc"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -561,142 +574,198 @@
 
                 <TextView
                     android:id="@+id/dockNav"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="🧭 導航"
+                    android:text="🧭"
                     android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:textSize="20sp" />
 
                 <TextView
                     android:id="@+id/dockMusic"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="🎵 音樂"
+                    android:text="🎵"
                     android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:textSize="20sp" />
 
-                <TextView
+                <FrameLayout
                     android:id="@+id/slotCustom1"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="+ App 1"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:focusable="true">
+                    <ImageView
+                        android:id="@+id/imgSlot1"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/txtSlot1"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="+"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="20sp" />
+                </FrameLayout>
 
-                <TextView
+                <FrameLayout
                     android:id="@+id/slotCustom2"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="+ App 2"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:focusable="true">
+                    <ImageView
+                        android:id="@+id/imgSlot2"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/txtSlot2"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="+"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="20sp" />
+                </FrameLayout>
 
-                <TextView
+                <FrameLayout
                     android:id="@+id/slotCustom3"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="+ App 3"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:focusable="true">
+                    <ImageView
+                        android:id="@+id/imgSlot3"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/txtSlot3"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="+"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="20sp" />
+                </FrameLayout>
 
-                <TextView
+                <FrameLayout
                     android:id="@+id/slotCustom4"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="+ App 4"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:focusable="true">
+                    <ImageView
+                        android:id="@+id/imgSlot4"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/txtSlot4"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="+"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="20sp" />
+                </FrameLayout>
 
-                <TextView
+                <FrameLayout
                     android:id="@+id/slotCustom5"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="+ App 5"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:focusable="true">
+                    <ImageView
+                        android:id="@+id/imgSlot5"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/txtSlot5"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="+"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="20sp" />
+                </FrameLayout>
 
-                <TextView
+                <FrameLayout
                     android:id="@+id/slotCustom6"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="+ App 6"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:focusable="true">
+                    <ImageView
+                        android:id="@+id/imgSlot6"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/txtSlot6"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="+"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="20sp" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/dockApps"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="⠿ 全部應用"
+                    android:text="⠿"
                     android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:textSize="20sp" />
 
                 <TextView
                     android:id="@+id/dockSettings"
-                    android:layout_width="wrap_content"
+                    android:layout_width="48dp"
                     android:layout_height="44dp"
                     android:background="@drawable/bg_pill_button"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="⚙ 設定"
+                    android:text="⚙"
                     android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:textSize="20sp" />
 
             </LinearLayout>
         </HorizontalScrollView>

@@ -14,6 +14,7 @@ import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
 import kotlin.math.sin
+import kotlin.random.Random
 
 class Cx5VehicleView @JvmOverloads constructor(
     context: Context,
@@ -37,6 +38,9 @@ class Cx5VehicleView @JvmOverloads constructor(
     var hazardOn: Boolean = false
         set(value) { field = value; invalidate() }
 
+    var christmasMode: Boolean = false
+        set(value) { field = value; invalidate() }
+
     var doorFlOpen: Boolean = false
         set(value) { field = value; invalidate() }
     var doorFrOpen: Boolean = false
@@ -56,7 +60,28 @@ class Cx5VehicleView @JvmOverloads constructor(
 
     private var lanePhase = 0f
     private var bouncePhase = 0f
+    private var santaProgress = 0f
     private var lastFrameMs = System.currentTimeMillis()
+
+    private data class Snowflake(
+        var xFrac: Float,
+        var yFrac: Float,
+        var speed: Float,
+        var radius: Float,
+        var alpha: Int,
+        var drift: Float
+    )
+
+    private val snowflakes = List(28) {
+        Snowflake(
+            xFrac = Random.nextFloat(),
+            yFrac = Random.nextFloat(),
+            speed = 0.08f + Random.nextFloat() * 0.14f,
+            radius = 2.0f + Random.nextFloat() * 3.5f,
+            alpha = 100 + Random.nextInt(140),
+            drift = (Random.nextFloat() - 0.5f) * 0.04f
+        )
+    }
 
     private val parkedBmp: Bitmap by lazy {
         BitmapFactory.decodeResource(resources, R.drawable.cx5_parked)
@@ -67,7 +92,6 @@ class Cx5VehicleView @JvmOverloads constructor(
 
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val laneBluePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#3B82F6")
         strokeCap = Paint.Cap.ROUND
         style = Paint.Style.STROKE
     }
@@ -117,6 +141,31 @@ class Cx5VehicleView @JvmOverloads constructor(
         textSize = 21f
         isFakeBoldText = true
     }
+    private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val xmasBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#CCFACC15")
+        textSize = 18f
+        isFakeBoldText = true
+        textAlign = Paint.Align.CENTER
+    }
+    private val garlandWirePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#AA15803D")
+        strokeWidth = 3f
+        style = Paint.Style.STROKE
+    }
+    private val bulbGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val bulbCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val santaTrailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 2.5f
+        strokeCap = Paint.Cap.ROUND
+        style = Paint.Style.STROKE
+    }
+    private val santaTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 24f
+        textAlign = Paint.Align.CENTER
+    }
 
     fun setAllDoorsOpen(open: Boolean) {
         doorFlOpen = open
@@ -142,7 +191,7 @@ class Cx5VehicleView @JvmOverloads constructor(
 
         val anySignal = turnLeftOn || turnRightOn || hazardOn
         val blinkPhaseOn = anySignal && ((now / 450L) % 2L == 0L)
-        var needsMoreFrames = anySignal
+        var needsMoreFrames = anySignal || christmasMode
 
         if (isParked) {
             animFl = stepAnim(animFl, if (doorFlOpen) 1f else 0f)
@@ -162,9 +211,77 @@ class Cx5VehicleView @JvmOverloads constructor(
             drawTeslaDrivingRearCx5(canvas, w, h, blinkPhaseOn)
         }
 
+        if (christmasMode) {
+            drawSnowfallOverlay(canvas, w, h, dt)
+        }
+
         if (needsMoreFrames) {
             postInvalidateOnAnimation()
         }
+    }
+
+    private fun drawSnowfallOverlay(canvas: Canvas, w: Float, h: Float, dt: Float) {
+        val now = System.currentTimeMillis()
+
+        // 1. Top Christmas Pine Garland & Twinkling Fairy Lights
+        val loops = 5
+        val segW = w / loops
+        val garlandPath = Path()
+        for (i in 0 until loops) {
+            val x0 = i * segW
+            val x1 = (i + 1) * segW
+            val xm = (x0 + x1) * 0.5f
+            if (i == 0) garlandPath.moveTo(x0, 6f)
+            garlandPath.quadTo(xm, 24f, x1, 6f)
+        }
+        canvas.drawPath(garlandPath, garlandWirePaint)
+
+        val bulbColors = intArrayOf(
+            Color.parseColor("#EF4444"),
+            Color.parseColor("#FACC15"),
+            Color.parseColor("#22C55E"),
+            Color.parseColor("#60A5FA")
+        )
+        val bulbCount = 12
+        for (i in 0..bulbCount) {
+            val frac = i.toFloat() / bulbCount
+            val bx = frac * w
+            val loopPhase = (frac * loops) % 1f
+            val by = 6f + 4f * loopPhase * (1f - loopPhase) * 18f
+            val c = bulbColors[i % bulbColors.size]
+            val twinkle = ((now / 380L + i) % 3L != 0L)
+            if (twinkle) {
+                bulbGlowPaint.shader = RadialGradient(
+                    bx, by + 4f, 14f,
+                    Color.argb(140, Color.red(c), Color.green(c), Color.blue(c)),
+                    Color.TRANSPARENT, Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(bx, by + 4f, 14f, bulbGlowPaint)
+            }
+            bulbCorePaint.color = if (twinkle) c else Color.argb(110, Color.red(c), Color.green(c), Color.blue(c))
+            canvas.drawCircle(bx, by + 4f, 4.2f, bulbCorePaint)
+        }
+
+        // 2. Santa & Reindeer Sleigh Flying Across the Top Sky Strip
+        santaProgress = (santaProgress + 0.11f * dt) % 1.35f
+        val sx = -60f + santaProgress * (w + 120f)
+        val sy = 46f + sin(santaProgress * 12f) * 5f
+
+        santaTrailPaint.shader = LinearGradient(
+            sx - 95f, sy, sx - 10f, sy,
+            Color.TRANSPARENT, Color.parseColor("#CCFACC15"), Shader.TileMode.CLAMP
+        )
+        canvas.drawLine(sx - 95f, sy - 4f, sx - 12f, sy - 4f, santaTrailPaint)
+        canvas.drawText("🛷🎅  🦌🦌", sx, sy, santaTextPaint)
+
+        // 3. Gentle Falling Snowflakes
+        for (flake in snowflakes) {
+            flake.yFrac = (flake.yFrac + flake.speed * dt) % 1f
+            flake.xFrac = (flake.xFrac + flake.drift * dt + 1f) % 1f
+            snowPaint.color = Color.argb(flake.alpha, 240, 248, 255)
+            canvas.drawCircle(flake.xFrac * w, flake.yFrac * h, flake.radius, snowPaint)
+        }
+        canvas.drawText("❄ Merry Christmas ❄", w * 0.5f, h - 10f, xmasBadgePaint)
     }
 
     private fun stepAnim(current: Float, target: Float): Float {
@@ -191,9 +308,6 @@ class Cx5VehicleView @JvmOverloads constructor(
         canvas.drawCircle(x, y, radius * 0.22f, amberCorePaint)
     }
 
-    /**
-     * P 檔停車狀態：3/4 左前俯視 3D CX-5 + 精準大燈光束 + 3D 五門開啟動畫 + 精準燈組
-     */
     private fun drawTeslaParked3QuarterCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
         val size = minOf(w, h) * 0.92f
         val left = (w - size) / 2f
@@ -202,19 +316,19 @@ class Cx5VehicleView @JvmOverloads constructor(
         val cy = top + size / 2f
         val s = size / 300f
 
-        // 1. Soft floor shadow
         shadowPaint.shader = RadialGradient(
             cx, cy + 48f * s, 118f * s,
-            Color.parseColor("#C8030508"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+            Color.parseColor(if (christmasMode) "#55DC2626" else "#C8030508"),
+            Color.TRANSPARENT,
+            Shader.TileMode.CLAMP
         )
         canvas.save()
         canvas.scale(1.25f, 0.42f, cx, cy + 48f * s)
         canvas.drawCircle(cx, cy + 48f * s, 108f * s, shadowPaint)
         canvas.restore()
 
-        // 2. Dual LED Headlight Beams originating accurately from both CX-5 headlights
         if (headlightsOn) {
-            // Right headlight (viewer's left: -114, +14)
+            val beamColor = if (christmasMode) "#66FEF08A" else "#66DCE8FF"
             val rBeam = Path().apply {
                 moveTo(cx - 114f * s, cy + 12f * s)
                 lineTo(cx - 196f * s, cy + 52f * s)
@@ -224,11 +338,10 @@ class Cx5VehicleView @JvmOverloads constructor(
             }
             beamPaint.shader = LinearGradient(
                 cx - 112f * s, cy + 16f * s, cx - 182f * s, cy + 68f * s,
-                Color.parseColor("#66DCE8FF"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+                Color.parseColor(beamColor), Color.TRANSPARENT, Shader.TileMode.CLAMP
             )
             canvas.drawPath(rBeam, beamPaint)
 
-            // Left headlight (viewer's center-front: -42, +34)
             val lBeam = Path().apply {
                 moveTo(cx - 46f * s, cy + 31f * s)
                 lineTo(cx - 148f * s, cy + 82f * s)
@@ -238,27 +351,24 @@ class Cx5VehicleView @JvmOverloads constructor(
             }
             beamPaint.shader = LinearGradient(
                 cx - 40f * s, cy + 35f * s, cx - 125f * s, cy + 98f * s,
-                Color.parseColor("#77DCE8FF"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+                Color.parseColor(beamColor), Color.TRANSPARENT, Shader.TileMode.CLAMP
             )
             canvas.drawPath(lBeam, beamPaint)
         }
 
-        // 3. Far-side (right) doors & rear tailgate behind the car body
         drawFarSideDoor(canvas, cx - 44f * s, cy - 44f * s, animFr, 34f * s, s)
         drawFarSideDoor(canvas, cx + 10f * s, cy - 56f * s, animRr, 32f * s, s)
         drawParkedTailgate(canvas, cx + 104f * s, cy - 54f * s, animTrunk, s)
 
-        // 4. Draw 3/4 Front-Left Parked CX-5
         canvas.drawBitmap(parkedBmp, null, RectF(left, top, left + size, top + size), bmpPaint)
 
-        // 5. Near-side (left) 3D perspective doors swinging outward toward bottom-left
         drawNearSideDoor(canvas, cx + 16f * s, cy + 4f * s, animFl, 44f * s, 32f * s, s)
         drawNearSideDoor(canvas, cx + 58f * s, cy - 10f * s, animRl, 40f * s, 30f * s, s)
 
-        // 6. Tesla-style minimalist vertical callout lines
         val doorsOpen = areAnyDoorsOpen()
         calloutLinePaint.alpha = if (doorsOpen) 255 else 180
         calloutTextPaint.alpha = if (doorsOpen) 255 else 180
+        calloutSubPaint.color = Color.parseColor(if (christmasMode) "#FACC15" else "#60A5FA")
 
         val doorAnchorX = cx + 32f * s
         val doorAnchorY = cy - 14f * s
@@ -284,7 +394,6 @@ class Cx5VehicleView @JvmOverloads constructor(
             if (doorTrunkOpen) calloutSubPaint else calloutTextPaint
         )
 
-        // 7. Brake light glow accurately on visible rear-left taillight (+115, -38)
         if (brakeLightsOn) {
             brakeGlowPaint.shader = RadialGradient(
                 cx + 115f * s, cy - 38f * s, 22f * s,
@@ -293,13 +402,10 @@ class Cx5VehicleView @JvmOverloads constructor(
             canvas.drawCircle(cx + 115f * s, cy - 38f * s, 22f * s, brakeGlowPaint)
         }
 
-        // 8. Turn signals / Hazard accurately aligned with CX-5 light housings
         if (blinkOn && (turnRightOn || hazardOn)) {
-            // Car's right front headlight blinker (viewer's left: -114, +14)
             drawAmberCorner(canvas, cx - 114f * s, cy + 14f * s, 18f * s)
         }
         if (blinkOn && (turnLeftOn || hazardOn)) {
-            // Car's left front headlight blinker (-42, +34), mirror (+34, -14), rear-left taillight (+115, -38)
             drawAmberCorner(canvas, cx - 42f * s, cy + 34f * s, 20f * s)
             drawAmberCorner(canvas, cx + 34f * s, cy - 14f * s, 11f * s)
             drawAmberCorner(canvas, cx + 115f * s, cy - 38f * s, 18f * s)
@@ -319,12 +425,10 @@ class Cx5VehicleView @JvmOverloads constructor(
         val swingX = -doorLen * (0.25f + 0.65f * openAmt)
         val swingY = doorLen * (0.35f * openAmt)
 
-        // Floor sweep arc
         doorArcPaint.color = Color.argb((170 * openAmt).toInt(), 96, 165, 250)
         val arcRect = RectF(hx - doorLen, hy - doorLen * 0.25f, hx + doorLen * 0.4f, hy + doorLen * 0.85f)
         canvas.drawArc(arcRect, 110f, 75f * openAmt, false, doorArcPaint)
 
-        // 3D perspective door panel
         val p = Path().apply {
             moveTo(hx, hy - doorH * 0.65f)
             lineTo(hx + swingX, hy + swingY - doorH * 0.55f)
@@ -383,9 +487,6 @@ class Cx5VehicleView @JvmOverloads constructor(
         canvas.drawPath(p, doorStrokePaint)
     }
 
-    /**
-     * 行進間狀態：Tesla 正後方高視角 + 對稱雙藍車道線 + 精準雙尾燈/煞車燈/黃色盲點弧線
-     */
     private fun drawTeslaDrivingRearCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
         val horizonY = h * 0.14f
         val bottomY = h * 0.98f
@@ -394,12 +495,21 @@ class Cx5VehicleView @JvmOverloads constructor(
         val topHalfWidth = w * 0.09f
         val bottomHalfWidth = w * 0.36f
 
-        laneBluePaint.shader = LinearGradient(
-            cx, bottomY, cx, horizonY,
-            Color.parseColor("#EE3B82F6"),
-            Color.parseColor("#333B82F6"),
-            Shader.TileMode.CLAMP
-        )
+        if (christmasMode) {
+            laneBluePaint.shader = LinearGradient(
+                cx, bottomY, cx, horizonY,
+                Color.parseColor("#EEDC2626"),
+                Color.parseColor("#44FACC15"),
+                Shader.TileMode.CLAMP
+            )
+        } else {
+            laneBluePaint.shader = LinearGradient(
+                cx, bottomY, cx, horizonY,
+                Color.parseColor("#EE3B82F6"),
+                Color.parseColor("#333B82F6"),
+                Shader.TileMode.CLAMP
+            )
+        }
         laneBluePaint.strokeWidth = 5.5f
 
         canvas.drawLine(cx - bottomHalfWidth, bottomY, cx - topHalfWidth, horizonY, laneBluePaint)
@@ -418,7 +528,11 @@ class Cx5VehicleView @JvmOverloads constructor(
             val outerHalf1 = (topHalfWidth + (bottomHalfWidth - topHalfWidth) * t1) * 1.48f
 
             val alpha = (t0 * 140f).toInt().coerceIn(10, 140)
-            laneDashPaint.color = Color.argb(alpha, 100, 116, 139)
+            laneDashPaint.color = if (christmasMode) {
+                Color.argb(alpha, 22, 163, 74)
+            } else {
+                Color.argb(alpha, 100, 116, 139)
+            }
             laneDashPaint.strokeWidth = (1.8f + t0 * 3.2f)
 
             canvas.drawLine(cx - outerHalf0, y0, cx - outerHalf1, y1, laneDashPaint)
@@ -451,14 +565,15 @@ class Cx5VehicleView @JvmOverloads constructor(
             }
             beamPaint.shader = LinearGradient(
                 cx, carCy - 66f * s, cx, horizonY + 12f,
-                Color.parseColor("#44DCE8FF"), Color.TRANSPARENT, Shader.TileMode.CLAMP
+                Color.parseColor(if (christmasMode) "#44FEF08A" else "#44DCE8FF"),
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
             )
             canvas.drawPath(aheadGlow, beamPaint)
         }
 
         canvas.drawBitmap(drivingBmp, null, RectF(left, top, left + size, top + size), bmpPaint)
 
-        // Exact rear taillight brake glow: (-54, +12), (+54, +12), and center high-mount (0, -28)
         if (brakeLightsOn) {
             val tailY = carCy + 12f * s
             brakeGlowPaint.shader = RadialGradient(
@@ -480,7 +595,6 @@ class Cx5VehicleView @JvmOverloads constructor(
             canvas.drawCircle(cx, carCy - 28f * s, 16f * s, brakeGlowPaint)
         }
 
-        // Exact turn signal blinkers + Tesla yellow blind-spot arc
         if (blinkOn && (turnLeftOn || hazardOn)) {
             val arcRect = RectF(cx - 122f * s, carCy - 22f * s, cx - 50f * s, carCy + 66f * s)
             canvas.drawArc(arcRect, 115f, 130f, false, blindSpotArcPaint)

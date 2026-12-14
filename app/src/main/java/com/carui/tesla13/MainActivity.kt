@@ -66,6 +66,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     private var isDimMode = false
     private var isSplitPageMode = false
+    private var isChristmasMode = false
     private var brightnessPct = 80
     private var volumePct = 60
     private var lastSpeedKmh = 0f
@@ -146,6 +147,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         setupDateDisplay()
         loadInstalledApps()
         setupButtons()
+        applyChristmasTheme(prefs.getBoolean("christmas_mode", false))
         refreshMapAndMusicButtons()
         refreshCustomShortcuts()
         refreshBrightnessAndVolume()
@@ -419,6 +421,13 @@ class MainActivity : AppCompatActivity(), LocationListener {
         }
 
         // Top-Left Home & Split/Wide-Nav Toggle
+        binding.btnChristmasToggle.setOnClickListener {
+            val next = !isChristmasMode
+            prefs.edit().putBoolean("christmas_mode", next).apply()
+            applyChristmasTheme(next)
+            Toast.makeText(this, if (next) "已切換為聖誕節風格 🎄" else "已恢復經典深色風格", Toast.LENGTH_SHORT).show()
+        }
+
         binding.dockHome.setOnClickListener {
             isSplitPageMode = false
             binding.leftPanel.visibility = View.VISIBLE
@@ -505,7 +514,31 @@ class MainActivity : AppCompatActivity(), LocationListener {
         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, AudioManager.FLAG_SHOW_UI)
     }
 
-    private fun setupCustomSlot(slotIndex: Int, slotView: TextView) {
+    private fun applyChristmasTheme(enabled: Boolean) {
+        isChristmasMode = enabled
+        binding.cx5VehicleView.christmasMode = enabled
+        if (enabled) {
+            binding.rootContainer.setBackgroundColor(Color.parseColor("#160D12"))
+            binding.topStatusBar.setBackgroundColor(Color.parseColor("#1B1015"))
+            binding.leftPanel.setBackgroundColor(Color.parseColor("#180F14"))
+            binding.bottomDock.setBackgroundColor(Color.parseColor("#1F1117"))
+            binding.btnChristmasToggle.setBackgroundResource(R.drawable.bg_pill_blue)
+            binding.tvGearIndicator.setTextColor(Color.parseColor("#FACC15"))
+            binding.tvCanbusAc.text = "🎄 MAZDA CX-5"
+            binding.tvCanbusAc.setTextColor(Color.parseColor("#FACC15"))
+        } else {
+            binding.rootContainer.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_root))
+            binding.topStatusBar.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_left_panel))
+            binding.leftPanel.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_left_panel))
+            binding.bottomDock.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_dock))
+            binding.btnChristmasToggle.setBackgroundResource(R.drawable.bg_pill_button)
+            binding.tvGearIndicator.setTextColor(ContextCompat.getColor(this, R.color.tesla_blue))
+            binding.tvCanbusAc.text = "MAZDA CX-5"
+            binding.tvCanbusAc.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+        }
+    }
+
+    private fun setupCustomSlot(slotIndex: Int, slotView: View) {
         slotView.setOnClickListener {
             val pkg = prefs.getString("custom_slot_${slotIndex}_pkg", null)
             if (pkg.isNullOrEmpty()) {
@@ -521,37 +554,25 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun refreshCustomShortcuts() {
-        val slots = listOf(
-            1 to binding.slotCustom1,
-            2 to binding.slotCustom2,
-            3 to binding.slotCustom3,
-            4 to binding.slotCustom4,
-            5 to binding.slotCustom5,
-            6 to binding.slotCustom6
-        )
-        slots.forEach { (idx, tv) -> updateSlotUi(idx, tv) }
+        updateSlotUi(1, binding.imgSlot1, binding.txtSlot1)
+        updateSlotUi(2, binding.imgSlot2, binding.txtSlot2)
+        updateSlotUi(3, binding.imgSlot3, binding.txtSlot3)
+        updateSlotUi(4, binding.imgSlot4, binding.txtSlot4)
+        updateSlotUi(5, binding.imgSlot5, binding.txtSlot5)
+        updateSlotUi(6, binding.imgSlot6, binding.txtSlot6)
     }
 
-    private fun updateSlotUi(slotIndex: Int, labelView: TextView) {
+    private fun updateSlotUi(slotIndex: Int, iconView: ImageView, emptyPlusView: TextView) {
         val pkg = prefs.getString("custom_slot_${slotIndex}_pkg", null)
-        val savedLabel = prefs.getString("custom_slot_${slotIndex}_label", null)
         val app = installedApps.find { it.packageName == pkg }
         if (app != null) {
-            val icon = app.icon.mutate()
-            val iconSize = (24 * resources.displayMetrics.density).roundToInt()
-            icon.setBounds(0, 0, iconSize, iconSize)
-            labelView.setCompoundDrawables(icon, null, null, null)
-            labelView.compoundDrawablePadding = (6 * resources.displayMetrics.density).roundToInt()
-            labelView.text = app.label
-            labelView.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-        } else if (!savedLabel.isNullOrEmpty()) {
-            labelView.setCompoundDrawables(null, null, null, null)
-            labelView.text = savedLabel
-            labelView.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            iconView.setImageDrawable(app.icon)
+            iconView.visibility = View.VISIBLE
+            emptyPlusView.visibility = View.GONE
         } else {
-            labelView.setCompoundDrawables(null, null, null, null)
-            labelView.text = "+ App $slotIndex"
-            labelView.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            iconView.visibility = View.GONE
+            emptyPlusView.visibility = View.VISIBLE
+            emptyPlusView.text = "+"
         }
     }
 

@@ -309,9 +309,9 @@ class Cx5VehicleView @JvmOverloads constructor(
     }
 
     private fun drawTeslaParked3QuarterCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
-        val size = minOf(w, h) * 0.80f
+        val size = minOf(w, h) * 0.72f
         val left = (w - size) / 2f
-        val top = (h - size) * 0.72f
+        val top = (h - size) * 0.80f
         val cx = left + size / 2f
         val cy = top + size / 2f
         val s = size / 300f
@@ -377,7 +377,7 @@ class Cx5VehicleView @JvmOverloads constructor(
         calloutTextPaint.textAlign = Paint.Align.CENTER
         calloutSubPaint.textAlign = Paint.Align.CENTER
         canvas.drawText(
-            if (doorsOpen) "車門已開啟" else "車門已上鎖",
+            if (doorsOpen) "車門開啟" else "車門關閉",
             doorAnchorX,
             doorTopY,
             if (doorsOpen) calloutSubPaint else calloutTextPaint

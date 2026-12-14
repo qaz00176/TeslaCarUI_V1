@@ -237,8 +237,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun refreshMapAndMusicButtons() {
         val activeMap = getActiveMapPreset()
         val activeMusic = getActiveMusicPreset()
-        binding.btnActiveMap.text = "${activeMap.label} ▼"
-        binding.tvNavSubtitle.text = "目前選擇：${activeMap.label}（點擊右上角啟動，長按切換 Google／導航王／高德）"
+        binding.btnActiveMap.text = "📍 ${activeMap.label} ▼   🔍"
         binding.btnActiveMusic.text = "${activeMusic.label} ▼"
         binding.tvMediaStatus.text = activeMusic.label
     }
@@ -371,7 +370,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
             }
             val nextOpen = !binding.cx5VehicleView.areAnyDoorsOpen()
             binding.cx5VehicleView.setAllDoorsOpen(nextOpen)
-            binding.btnDoorsToggle.text = if (nextOpen) "五門全關" else "五門全開"
+            binding.btnDoorsToggle.text = if (nextOpen) "🚗 關門" else "🚗 五門"
         }
 
         binding.btnActiveMap.setOnClickListener {
@@ -405,7 +404,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         binding.btnHeadlightToggle.setOnClickListener {
             val next = !binding.cx5VehicleView.headlightsOn
             binding.cx5VehicleView.headlightsOn = next
-            binding.btnHeadlightToggle.text = if (next) "大燈 ☀" else "大燈 ✕"
+            binding.btnHeadlightToggle.text = if (next) "💡 大燈" else "💡 關"
         }
         binding.btnBrakeTest.setOnClickListener {
             val next = !binding.cx5VehicleView.brakeLightsOn
@@ -417,7 +416,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         binding.btnModeToggle.setOnClickListener {
             isDimMode = !isDimMode
             binding.rootContainer.alpha = if (isDimMode) 0.72f else 1.0f
-            binding.btnModeToggle.text = if (isDimMode) "恢復" else "夜間"
+            binding.btnModeToggle.text = if (isDimMode) "☀ 恢復" else "🌙 夜間"
         }
 
         // Top-Left Home & Split/Wide-Nav Toggle
@@ -431,19 +430,19 @@ class MainActivity : AppCompatActivity(), LocationListener {
         binding.dockHome.setOnClickListener {
             isSplitPageMode = false
             binding.leftPanel.visibility = View.VISIBLE
-            binding.dockHome.setBackgroundResource(R.drawable.bg_pill_blue)
-            binding.dockSplitPage.setBackgroundResource(R.drawable.bg_pill_button)
+            binding.dockHome.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            binding.dockSplitPage.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             showAppDrawer(false)
         }
         binding.dockSplitPage.setOnClickListener {
             showAppDrawer(false)
             isSplitPageMode = !isSplitPageMode
             binding.leftPanel.visibility = if (isSplitPageMode) View.GONE else View.VISIBLE
-            binding.dockSplitPage.setBackgroundResource(
-                if (isSplitPageMode) R.drawable.bg_pill_blue else R.drawable.bg_pill_button
+            binding.dockSplitPage.setTextColor(
+                ContextCompat.getColor(this, if (isSplitPageMode) R.color.tesla_blue else R.color.text_secondary)
             )
-            binding.dockHome.setBackgroundResource(
-                if (isSplitPageMode) R.drawable.bg_pill_button else R.drawable.bg_pill_blue
+            binding.dockHome.setTextColor(
+                ContextCompat.getColor(this, if (isSplitPageMode) R.color.text_secondary else R.color.text_primary)
             )
         }
 
@@ -517,24 +516,21 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun applyChristmasTheme(enabled: Boolean) {
         isChristmasMode = enabled
         binding.cx5VehicleView.christmasMode = enabled
+        binding.topStatusBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.leftPanel.setBackgroundColor(Color.TRANSPARENT)
+        binding.bottomDock.setBackgroundColor(Color.TRANSPARENT)
         if (enabled) {
-            binding.rootContainer.setBackgroundColor(Color.parseColor("#160D12"))
-            binding.topStatusBar.setBackgroundColor(Color.parseColor("#1B1015"))
-            binding.leftPanel.setBackgroundColor(Color.parseColor("#180F14"))
-            binding.bottomDock.setBackgroundColor(Color.parseColor("#1F1117"))
+            binding.rootContainer.setBackgroundColor(Color.parseColor("#140C10"))
             binding.btnChristmasToggle.setBackgroundResource(R.drawable.bg_pill_blue)
             binding.tvGearIndicator.setTextColor(Color.parseColor("#FACC15"))
             binding.tvCanbusAc.text = "🎄 MAZDA CX-5"
             binding.tvCanbusAc.setTextColor(Color.parseColor("#FACC15"))
         } else {
             binding.rootContainer.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_root))
-            binding.topStatusBar.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_left_panel))
-            binding.leftPanel.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_left_panel))
-            binding.bottomDock.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_dock))
             binding.btnChristmasToggle.setBackgroundResource(R.drawable.bg_pill_button)
             binding.tvGearIndicator.setTextColor(ContextCompat.getColor(this, R.color.tesla_blue))
             binding.tvCanbusAc.text = "MAZDA CX-5"
-            binding.tvCanbusAc.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+            binding.tvCanbusAc.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
         }
     }
 

@@ -309,9 +309,9 @@ class Cx5VehicleView @JvmOverloads constructor(
     }
 
     private fun drawTeslaParked3QuarterCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
-        val size = minOf(w, h) * 0.92f
+        val size = minOf(w, h) * 0.80f
         val left = (w - size) / 2f
-        val top = (h - size) * 0.58f
+        val top = (h - size) * 0.72f
         val cx = left + size / 2f
         val cy = top + size / 2f
         val s = size / 300f
@@ -488,7 +488,7 @@ class Cx5VehicleView @JvmOverloads constructor(
     }
 
     private fun drawTeslaDrivingRearCx5(canvas: Canvas, w: Float, h: Float, blinkOn: Boolean) {
-        val horizonY = h * 0.14f
+        val horizonY = h * 0.30f
         val bottomY = h * 0.98f
         val cx = w * 0.50f
 
@@ -540,9 +540,9 @@ class Cx5VehicleView @JvmOverloads constructor(
         }
 
         val bounceY = if (speedKmh > 1f) sin(bouncePhase) * (1.0f + (speedKmh / 120f) * 1.3f) else 0f
-        val size = minOf(w, h) * 0.72f
+        val size = minOf(w, h) * 0.64f
         val left = cx - size / 2f
-        val top = h * 0.56f - size / 2f + bounceY
+        val top = h * 0.64f - size / 2f + bounceY
         val carCy = top + size / 2f
         val s = size / 300f
 
